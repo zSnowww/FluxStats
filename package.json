@@ -9,6 +9,7 @@
     "test": "bun test",
     "preview": "bun scripts/preview.ts",
     "build:vercel": "bun scripts/build-vercel.ts",
+    "spotify:auth": "bun scripts/spotify-auth.ts",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write ."
   },
