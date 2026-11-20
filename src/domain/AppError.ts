@@ -10,12 +10,11 @@ export class AppError extends Error {
   constructor(
     public readonly code: ErrorCode,
     public readonly message: string,
-    public readonly details?: Record<string, unknown>
+    public readonly details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'AppError';
-    
-    // Ensure the prototype chain is properly maintained
+
     Object.setPrototypeOf(this, AppError.prototype);
   }
 
@@ -29,5 +28,13 @@ export class AppError extends Error {
 
   static rateLimited(message: string, details?: Record<string, unknown>): AppError {
     return new AppError('RATE_LIMITED', message, details);
+  }
+
+  static notFound(message: string, details?: Record<string, unknown>): AppError {
+    return new AppError('NOT_FOUND', message, details);
+  }
+
+  static external(message: string, details?: Record<string, unknown>): AppError {
+    return new AppError('EXTERNAL_SERVICE_ERROR', message, details);
   }
 }

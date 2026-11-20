@@ -1,0 +1,65 @@
+// Genera cada card en cada tema con datos de ejemplo: `bun run preview`
+// y abre preview/index.html. Útil para diseñar estilos sin token ni red.
+import { mkdir } from 'node:fs/promises';
+import { renderGitHubStatsCard } from '@/cards/github-stats';
+import { renderLanguagesCard } from '@/cards/languages';
+import { renderActivityCard, renderCalendarCard } from '@/cards/contributions';
+import { selectTopLanguages } from '@/github/languages';
+import { THEME_NAMES, resolveTheme } from '@/themes';
+import { sampleStats } from '@tests/fixtures/stats';
+import { sampleLanguages } from '@tests/fixtures/languages';
+import { sampleCalendar } from '@tests/fixtures/contributions';
+
+const out = 'preview';
+await mkdir(out, { recursive: true });
+
+const langs = selectTopLanguages(sampleLanguages, 6);
+const calendar = sampleCalendar();
+const common = { hideBorder: false, animate: true };
+
+const cards: Record<string, (theme: ReturnType<typeof resolveTheme>) => string> = {
+  stats: (theme) => renderGitHubStatsCard(sampleStats, { ...common, theme, showIcons: true }),
+  'languages-bars': (theme) =>
+    renderLanguagesCard('octocat', langs, { ...common, theme, layout: 'bars', palette: 'theme' }),
+  'languages-compact': (theme) =>
+    renderLanguagesCard('octocat', langs, {
+      ...common,
+      theme,
+      layout: 'compact',
+      palette: 'theme',
+    }),
+  'languages-github': (theme) =>
+    renderLanguagesCard('octocat', langs, {
+      ...common,
+      theme,
+      layout: 'compact',
+      palette: 'github',
+    }),
+  activity: (theme) => renderActivityCard(calendar, { ...common, theme }),
+  calendar: (theme) => renderCalendarCard(calendar, { ...common, theme }),
+};
+
+const sections: string[] = [];
+for (const name of THEME_NAMES) {
+  const theme = resolveTheme(name);
+  const imgs: string[] = [];
+  for (const [card, render] of Object.entries(cards)) {
+    const file = `${card}-${name}.svg`;
+    await Bun.write(`${out}/${file}`, render(theme));
+    imgs.push(`<img src="${file}" alt="${card}">`);
+  }
+  sections.push(`<section><h2>${name}</h2><div>${imgs.join('')}</div></section>`);
+}
+
+await Bun.write(
+  `${out}/index.html`,
+  `<!doctype html><meta charset="utf-8"><title>FluxStats preview</title>
+<style>
+  body { font-family: system-ui; background: #161616; color: #aaa; padding: 24px; margin: 0 }
+  h2 { font-weight: 500; font-size: 14px; margin: 32px 0 12px }
+  section div { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start }
+  img { max-width: 100% }
+</style>
+${sections.join('\n')}`,
+);
+console.log(`Wrote ${THEME_NAMES.length * Object.keys(cards).length} cards to ${out}/`);

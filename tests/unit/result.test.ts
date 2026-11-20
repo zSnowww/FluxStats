@@ -1,16 +1,21 @@
-import { describe, it, expect } from 'vitest';
-import { success, failure } from '../../src/domain/Result';
+import { describe, it, expect } from 'bun:test';
+import { success, failure } from '@/domain/Result';
 
 describe('Result Monad', () => {
   it('should create a Success instance', () => {
     const res = success('test');
     expect(res.isSuccess).toBe(true);
-    expect(res.value).toBe('test');
+    if (res.isSuccess) expect(res.value).toBe('test');
   });
 
   it('should create a Failure instance', () => {
     const res = failure('error');
     expect(res.isFailure).toBe(true);
-    expect(res.error).toBe('error');
+    if (res.isFailure) expect(res.error).toBe('error');
+  });
+
+  it('map skips failures', () => {
+    const res = failure<number, string>('boom').map((n) => n * 2);
+    expect(res.isFailure).toBe(true);
   });
 });

@@ -1,17 +1,33 @@
 export interface GitHubStats {
+  login: string;
+  name: string;
   totalStars: number;
   totalCommits: number;
   totalPRs: number;
   totalIssues: number;
   contributedTo: number;
-  rank: string;
+  followers: number;
+  rank: Rank;
+}
+
+export interface Rank {
+  level: string;
+  /** Percentil 0-100: menor es mejor (1 = top 1%). */
+  percentile: number;
+}
+
+export interface StreakRange {
+  /** Días seguidos con al menos una contribución. */
+  length: number;
+  /** YYYY-MM-DD, null si la racha es 0. */
+  start: string | null;
+  end: string | null;
 }
 
 export interface GitHubStreak {
-  currentStreak: number;
-  longestStreak: number;
-  totalContributions: number;
-  firstContribution: string;
+  current: StreakRange;
+  /** La más larga dentro del último año (lo que cubre el calendario). */
+  longest: StreakRange;
 }
 
 export interface SpotifyTrack {
@@ -24,11 +40,37 @@ export interface SpotifyTrack {
   durationMs?: number;
 }
 
-export interface ThemeConfig {
-  bgColor: string;
-  textColor: string;
-  accentColor: string;
-  iconColor: string;
-  borderColor: string;
-  backdropFilter?: string;
+export interface LanguageStat {
+  name: string;
+  /** Color oficial de GitHub Linguist (puede faltar). */
+  color: string | null;
+  bytes: number;
+}
+
+export interface LanguageShare extends LanguageStat {
+  /** Fracción 0-1 del total visible. */
+  share: number;
+  /** Agrupa los lenguajes fuera del top N. */
+  isOther: boolean;
+}
+
+export interface UserLanguages {
+  login: string;
+  languages: LanguageStat[];
+}
+
+export interface ContributionDay {
+  /** YYYY-MM-DD */
+  date: string;
+  /** 0 = domingo */
+  weekday: number;
+  count: number;
+  /** Cuartil que asigna GitHub: 0 (nada) a 4. */
+  level: 0 | 1 | 2 | 3 | 4;
+}
+
+export interface ContributionCalendar {
+  login: string;
+  total: number;
+  weeks: ContributionDay[][];
 }
