@@ -37,6 +37,30 @@ export const GENERATOR_CARDS = [
     fixed: { type: 'activity' },
     options: [],
   },
+  {
+    id: 'streak',
+    label: 'Streak',
+    alt: 'Contribution streak',
+    path: '/api/github/streak',
+    fixed: {},
+    options: [],
+  },
+  {
+    id: 'repos',
+    label: 'Top repos',
+    alt: 'Top repositories',
+    path: '/api/github/repos',
+    fixed: {},
+    options: ['palette', 'repos_count', 'exclude', 'hide_archived'],
+  },
+  {
+    id: 'profile',
+    label: 'Profile',
+    alt: 'GitHub profile summary',
+    path: '/api/github/profile',
+    fixed: {},
+    options: ['show_icons', 'palette', 'langs_count', 'hide'],
+  },
 ] as const;
 
 /** Valores por defecto de los parámetros: se omiten de la URL generada. */
@@ -49,6 +73,9 @@ export const GENERATOR_DEFAULTS = {
   palette: 'theme',
   langs_count: '6',
   hide: '',
+  repos_count: '5',
+  exclude: '',
+  hide_archived: 'false',
 };
 
 const config = {
@@ -134,39 +161,47 @@ export const GeneratorPage = () => (
             <p class="hint">Or pick one from the gallery below.</p>
           </div>
 
-          <fieldset class="field" data-card="stats">
-            <legend>Stats options</legend>
-            <label class="check">
-              <input type="checkbox" name="show_icons" checked /> Show icons
-            </label>
-          </fieldset>
-
-          <fieldset class="field" data-card="languages" hidden>
-            <legend>Languages options</legend>
-            <div class="row">
-              <label>
+          {/* Cada opción aparece una vez; el cliente muestra las que usa la card elegida. */}
+          <fieldset class="field" id="options">
+            <legend>Options</legend>
+            <div class="options-grid">
+              <label data-option="layout">
                 Layout
                 <select name="layout">
                   <option value="bars">Bars</option>
                   <option value="compact">Compact</option>
                 </select>
               </label>
-              <label>
-                Colors
+              <label data-option="palette">
+                Language colors
                 <select name="palette">
                   <option value="theme">Accent</option>
                   <option value="github">GitHub</option>
                 </select>
               </label>
-              <label>
+              <label data-option="langs_count">
                 Languages
                 <input type="number" name="langs_count" value="6" min="1" max="10" />
               </label>
+              <label data-option="repos_count">
+                Repositories
+                <input type="number" name="repos_count" value="5" min="1" max="10" />
+              </label>
+              <label data-option="hide" class="wide">
+                Hide languages
+                <input name="hide" placeholder="html, css" />
+              </label>
+              <label data-option="exclude" class="wide">
+                Exclude repositories
+                <input name="exclude" placeholder="dotfiles, old-site" />
+              </label>
+              <label data-option="show_icons" class="check wide">
+                <input type="checkbox" name="show_icons" checked /> Show icons
+              </label>
+              <label data-option="hide_archived" class="check wide">
+                <input type="checkbox" name="hide_archived" /> Hide archived repositories
+              </label>
             </div>
-            <label>
-              Hide languages
-              <input name="hide" placeholder="html, css" />
-            </label>
           </fieldset>
 
           <fieldset class="field">

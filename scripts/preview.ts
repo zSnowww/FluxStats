@@ -4,11 +4,16 @@ import { mkdir } from 'node:fs/promises';
 import { renderGitHubStatsCard } from '@/cards/github-stats';
 import { renderLanguagesCard } from '@/cards/languages';
 import { renderActivityCard, renderCalendarCard } from '@/cards/contributions';
+import { renderReposCard } from '@/cards/repos';
+import { renderStreakCard } from '@/cards/streak';
+import { renderProfileCard } from '@/cards/profile';
+import { selectTopRepos } from '@/github/repos';
 import { selectTopLanguages } from '@/github/languages';
 import { THEME_NAMES, resolveTheme } from '@/themes';
 import { sampleStats } from '@tests/fixtures/stats';
 import { sampleLanguages } from '@tests/fixtures/languages';
 import { sampleCalendar } from '@tests/fixtures/contributions';
+import { sampleRepos } from '@tests/fixtures/repos';
 
 const out = 'preview';
 await mkdir(out, { recursive: true });
@@ -37,6 +42,22 @@ const cards: Record<string, (theme: ReturnType<typeof resolveTheme>) => string> 
     }),
   activity: (theme) => renderActivityCard(calendar, { ...common, theme }),
   calendar: (theme) => renderCalendarCard(calendar, { ...common, theme }),
+  repos: (theme) =>
+    renderReposCard('octocat', selectTopRepos(sampleRepos, 5), {
+      ...common,
+      theme,
+      palette: 'theme',
+    }),
+  streak: (theme) =>
+    renderStreakCard(
+      { login: 'octocat', firstYear: 2025, total: calendar.total, days: calendar.weeks.flat() },
+      { ...common, theme },
+    ),
+  profile: (theme) =>
+    renderProfileCard(
+      { stats: sampleStats, languages: selectTopLanguages(sampleLanguages, 6), calendar },
+      { ...common, theme, palette: 'theme', showIcons: true },
+    ),
 };
 
 const sections: string[] = [];

@@ -1,15 +1,13 @@
-import type { ContributionCalendar, GitHubStreak, StreakRange } from '@/domain/models';
+import type { ContributionDay, GitHubStreak, StreakRange } from '@/domain/models';
 
 const EMPTY: StreakRange = { length: 0, start: null, end: null };
 
 /**
- * Racha actual y más larga a partir del calendario.
+ * Racha actual y más larga a partir de días en orden cronológico.
  * Igual que GitHub, si hoy (el último día) todavía no tiene contribuciones,
  * la racha actual no se corta: el día no ha terminado.
  */
-export function calculateStreak(cal: ContributionCalendar): GitHubStreak {
-  const days = cal.weeks.flat();
-
+export function calculateStreak(days: ContributionDay[]): GitHubStreak {
   let longest = EMPTY;
   let run: StreakRange = EMPTY;
   for (const day of days) {

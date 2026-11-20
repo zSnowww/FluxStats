@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DEFAULT_THEME, THEME_NAMES } from '@/themes';
+import { ICON_NAMES } from '@/cards/icons';
 
 // z.coerce.boolean() trata "false" como true; los query params necesitan esto.
 const queryBoolean = (fallback: boolean) =>
@@ -37,23 +38,28 @@ const username = z
 
 export const GitHubStatsQuerySchema = CardOptionsSchema.extend({ username });
 
+/** Lista separada por comas: `hide=html,css` → ['html', 'css'] */
+const csvList = z
+  .string()
+  .optional()
+  .transform((v) =>
+    v
+      ? v
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [],
+  );
+
+const palette = z.enum(['theme', 'github']).default('theme');
+const langsCount = z.coerce.number().int().min(1).max(10).default(6);
+
 export const LanguagesQuerySchema = CardOptionsSchema.extend({
   username,
-  langs_count: z.coerce.number().int().min(1).max(10).default(6),
-  /** Lista separada por comas: `hide=html,css` */
-  hide: z
-    .string()
-    .optional()
-    .transform((v) =>
-      v
-        ? v
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean)
-        : [],
-    ),
+  langs_count: langsCount,
+  hide: csvList,
   layout: z.enum(['bars', 'compact']).default('bars'),
-  palette: z.enum(['theme', 'github']).default('theme'),
+  palette,
 });
 
 export const ContributionsQuerySchema = CardOptionsSchema.extend({
@@ -61,7 +67,55 @@ export const ContributionsQuerySchema = CardOptionsSchema.extend({
   type: z.enum(['calendar', 'activity']).default('calendar'),
 });
 
+export const ReposQuerySchema = CardOptionsSchema.extend({
+  username,
+  repos_count: z.coerce.number().int().min(1).max(10).default(5),
+  exclude: csvList,
+  hide_archived: queryBoolean(false),
+  palette,
+});
+
+export const StreakQuerySchema = CardOptionsSchema.extend({ username });
+
+export const ProfileQuerySchema = CardOptionsSchema.extend({
+  username,
+  langs_count: langsCount,
+  hide: csvList,
+  palette,
+});
+
 export type CardOptions = z.infer<typeof CardOptionsSchema>;
 export type GitHubStatsQuery = z.infer<typeof GitHubStatsQuerySchema>;
 export type LanguagesQuery = z.infer<typeof LanguagesQuerySchema>;
 export type ContributionsQuery = z.infer<typeof ContributionsQuerySchema>;
+
+// ── Decoración (no consulta GitHub) ──
+
+const shortText = (max: number) => z.string().trim().min(1).max(max);
+
+export const TerminalQuerySchema = CardOptionsSchema.extend({
+  /** Líneas separadas por `;` */
+  lines: z
+    .string()
+    .transform((v) =>
+      v
+        .split(';')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.string().max(80)).min(1, 'At least one line is required').max(8)),
+  prompt: shortText(40).default('~ $'),
+  title: shortText(60).optional(),
+  width: z.coerce.number().int().min(320).max(1000).default(720),
+});
+
+export const BadgeQuerySchema = CardOptionsSchema.extend({
+  label: shortText(30),
+  value: shortText(40).optional(),
+  icon: z.enum(ICON_NAMES).optional(),
+});
+
+export const DividerQuerySchema = CardOptionsSchema.extend({
+  label: shortText(20).optional(),
+  width: z.coerce.number().int().min(200).max(1200).default(800),
+});

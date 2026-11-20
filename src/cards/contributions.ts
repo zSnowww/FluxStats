@@ -1,9 +1,10 @@
-import type { ContributionCalendar, ContributionDay, StreakRange } from '@/domain/models';
+import type { ContributionCalendar, ContributionDay } from '@/domain/models';
 import type { Theme } from '@/themes';
 import { compactNumber } from '@/lib/svg';
-import { formatInt, monthTicks, niceMax, shortDate } from '@/lib/chart';
+import { dateRange, formatInt, monthTicks, niceMax, shortDate } from '@/lib/chart';
 import { HEADER_BOTTOM, PADDING, renderFrame } from '@/cards/frame';
 import { calculateStreak } from '@/github/streak';
+import { statStrip, type StripStat } from '@/cards/sections';
 
 export interface ContributionsCardOptions {
   theme: Theme;
@@ -146,48 +147,17 @@ export function renderActivityCard(cal: ContributionCalendar, o: ContributionsCa
   </g>`
       : '';
 
-  // Franja inferior: racha actual, racha más larga y semana pico.
-  const streak = calculateStreak(cal);
-  const peakWeek = cal.weeks[peak]?.[0]?.date;
-  const stats = [
-    {
-      value: streak.current.length,
-      unit: 'day',
-      label: 'Current streak',
-      detail: streakRange(streak.current),
-    },
-    {
-      value: streak.longest.length,
-      unit: 'day',
-      label: 'Longest streak',
-      detail: streakRange(streak.longest),
-    },
-    {
-      value: peakValue,
-      unit: '',
-      label: 'Peak week',
-      detail: peakWeek && peakValue > 0 ? `Week of ${shortDate(peakWeek)}` : '—',
-    },
-  ];
-  const stripTop = bottom + 34;
-  const colWidth = (width - PADDING * 2) / stats.length;
-  const strip = stats
-    .map((s, i) => {
-      const x = PADDING + i * colWidth;
-      const unit = s.unit
-        ? `<tspan class="unit" dx="4">${s.unit}${s.value === 1 ? '' : 's'}</tspan>`
-        : '';
-      return `<g class="row" style="animation-delay:${900 + i * 80}ms">
-      <text class="stat" x="${x}" y="${stripTop + 32}">${formatInt(s.value)}${unit}</text>
-      <text class="small strong" x="${x}" y="${stripTop + 50}">${s.label}</text>
-      <text class="small" x="${x}" y="${stripTop + 66}">${s.detail}</text>
-    </g>`;
-    })
-    .join('\n');
+  const strip = statStrip({
+    stats: activityStats(cal),
+    x: PADDING,
+    y: bottom + 34,
+    width: width - PADDING * 2,
+    theme: t,
+  });
 
   return renderFrame({
     width,
-    height: stripTop + 66 + PADDING - 2,
+    height: strip.bottom + PADDING - 2,
     title: 'Activity',
     subtitle: `@${cal.login} · ${plural(cal.total, 'contribution')} in the past year`,
     theme: t,
@@ -198,12 +168,35 @@ export function renderActivityCard(cal: ContributionCalendar, o: ContributionsCa
   <path class="draw" pathLength="1" d="${line}" stroke="${t.accent}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
   ${peakMark}
   ${months}
-  <rect x="${PADDING}" y="${stripTop}" width="${width - PADDING * 2}" height="1" fill="${t.border}"/>
-  ${strip}`,
+  ${strip.svg}`,
   });
 }
 
-function streakRange(r: StreakRange): string {
-  if (!r.start || !r.end) return '—';
-  return r.start === r.end ? shortDate(r.start) : `${shortDate(r.start)} – ${shortDate(r.end)}`;
+/** Racha actual, racha más larga y semana pico del último año. */
+export function activityStats(cal: ContributionCalendar): StripStat[] {
+  const streak = calculateStreak(cal.weeks.flat());
+  const totals = cal.weeks.map((w) => w.reduce((acc, d) => acc + d.count, 0));
+  const peak = totals.indexOf(Math.max(...totals));
+  const peakValue = totals[peak] ?? 0;
+  const peakWeek = cal.weeks[peak]?.[0]?.date;
+  return [
+    {
+      value: streak.current.length,
+      unit: 'day',
+      label: 'Current streak',
+      detail: dateRange(streak.current.start, streak.current.end),
+    },
+    {
+      value: streak.longest.length,
+      unit: 'day',
+      label: 'Longest streak',
+      detail: dateRange(streak.longest.start, streak.longest.end),
+    },
+    {
+      value: peakValue,
+      unit: '',
+      label: 'Peak week',
+      detail: peakWeek && peakValue > 0 ? `Week of ${shortDate(peakWeek)}` : '—',
+    },
+  ];
 }

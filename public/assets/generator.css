@@ -169,17 +169,18 @@ button:focus-visible,
   outline: none;
 }
 
-.row {
+.options-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 8px;
 }
-.row label,
-fieldset > label:not(.check) {
+.options-grid label:not(.check) {
   display: grid;
   gap: 4px;
   font-size: 12px;
+}
+.options-grid .wide {
+  grid-column: 1 / -1;
 }
 
 .check {

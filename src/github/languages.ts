@@ -32,7 +32,7 @@ interface LanguagesUser {
   repositories: {
     nodes: Array<{
       languages: { edges: Array<{ size: number; node: { name: string; color: string | null } }> };
-    }>;
+    } | null>;
   };
 }
 
@@ -46,7 +46,7 @@ export const fetchLanguages = (username: string): Promise<Result<UserLanguages, 
 function toLanguages(user: LanguagesUser): UserLanguages {
   const byName = new Map<string, LanguageStat>();
   for (const repo of user.repositories.nodes) {
-    for (const { size, node } of repo.languages.edges) {
+    for (const { size, node } of repo?.languages.edges ?? []) {
       const prev = byName.get(node.name);
       if (prev) prev.bytes += size;
       else byName.set(node.name, { name: node.name, color: node.color, bytes: size });

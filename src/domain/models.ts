@@ -74,3 +74,26 @@ export interface ContributionCalendar {
   total: number;
   weeks: ContributionDay[][];
 }
+
+export interface RepoSummary {
+  name: string;
+  description: string | null;
+  stars: number;
+  forks: number;
+  language: { name: string; color: string | null } | null;
+  isArchived: boolean;
+}
+
+export interface UserRepos {
+  login: string;
+  repos: RepoSummary[];
+}
+
+/** Todas las contribuciones desde el primer año con actividad. */
+export interface ContributionHistory {
+  login: string;
+  firstYear: number;
+  total: number;
+  /** Días en orden cronológico, hasta hoy. */
+  days: ContributionDay[];
+}

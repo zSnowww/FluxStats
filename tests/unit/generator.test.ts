@@ -18,13 +18,17 @@ describe('generator page', () => {
       'languages',
       'calendar',
       'activity',
+      'streak',
+      'repos',
+      'profile',
     ]);
     expect(config.themes).toHaveLength(THEME_NAMES.length);
   });
 
-  it('serves its static assets', async () => {
+  it('serves its static assets from the local Bun server', async () => {
+    const server = (await import('@/bun')).default;
     for (const path of ['/assets/generator.js', '/assets/generator.css']) {
-      const res = await app.request(path);
+      const res = await server.fetch(new Request(`http://localhost${path}`));
       expect(res.status).toBe(200);
     }
   });

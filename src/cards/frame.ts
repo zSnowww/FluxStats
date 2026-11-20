@@ -20,10 +20,18 @@ export const HEADER_BOTTOM = 66;
 const RADIUS = 6;
 
 /**
- * Marco común de todas las cards: fondo plano, borde, encabezado
- * (nombre + subtítulo + divisor), tipografía y animación base.
+ * Documento SVG con la tipografía, las clases de color del tema y las
+ * animaciones base. No dibuja fondo: eso lo decide quien lo usa.
  */
-export function renderFrame(o: FrameOptions): string {
+export function svgDocument(o: {
+  width: number;
+  height: number;
+  title: string;
+  theme: Theme;
+  animate: boolean;
+  css?: string;
+  body: string;
+}): string {
   const { theme: t } = o;
 
   const animations = o.animate
@@ -55,11 +63,23 @@ export function renderFrame(o: FrameOptions): string {
     ${animations}
     ${o.css ?? ''}
   </style>
-  <rect x="0.5" y="0.5" rx="${RADIUS}" width="${o.width - 1}" height="${o.height - 1}" fill="${t.background}"
+  ${o.body}
+</svg>`;
+}
+
+/**
+ * Marco común de todas las cards: fondo plano, borde, encabezado
+ * (nombre + subtítulo + divisor), tipografía y animación base.
+ */
+export function renderFrame(o: FrameOptions): string {
+  const { theme: t } = o;
+  return svgDocument({
+    ...o,
+    body: `<rect x="0.5" y="0.5" rx="${RADIUS}" width="${o.width - 1}" height="${o.height - 1}" fill="${t.background}"
     stroke="${t.border}" stroke-opacity="${o.hideBorder ? 0 : 1}"/>
   <text class="title" x="${PADDING}" y="34">${esc(o.title)}</text>
   ${o.subtitle ? `<text class="subtitle" x="${PADDING}" y="52">${esc(o.subtitle)}</text>` : ''}
   <rect x="${PADDING}" y="${HEADER_BOTTOM}" width="${o.width - PADDING * 2}" height="1" fill="${t.border}"/>
-  ${o.body}
-</svg>`;
+  ${o.body}`,
+  });
 }

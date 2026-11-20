@@ -5,8 +5,25 @@ const form = document.getElementById('controls');
 const $ = (id) => document.getElementById(id);
 
 const USERNAME = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
-const CHECKBOXES = ['show_icons', 'hide_border', 'animate'];
-const TEXT_FIELDS = ['username', 'theme', 'layout', 'palette', 'langs_count', 'hide'];
+const CHECKBOXES = ['show_icons', 'hide_border', 'animate', 'hide_archived'];
+const TEXT_FIELDS = [
+  'username',
+  'theme',
+  'layout',
+  'palette',
+  'langs_count',
+  'hide',
+  'repos_count',
+  'exclude',
+];
+
+/** "html,  css," -> "html,css" */
+const csv = (value) =>
+  value
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .join(',');
 
 const cardById = (id) => config.cards.find((c) => c.id === id) ?? config.cards[0];
 
@@ -18,11 +35,9 @@ function readState() {
     layout: form.elements.layout.value,
     palette: form.elements.palette.value,
     langs_count: form.elements.langs_count.value,
-    hide: form.elements.hide.value
-      .split(',')
-      .map((x) => x.trim())
-      .filter(Boolean)
-      .join(','),
+    hide: csv(form.elements.hide.value),
+    repos_count: form.elements.repos_count.value,
+    exclude: csv(form.elements.exclude.value),
   };
   for (const name of CHECKBOXES) s[name] = form.elements[name].checked ? 'true' : 'false';
   return s;
@@ -81,7 +96,10 @@ function update() {
   const s = readState();
   const card = cardById(s.card);
 
-  for (const fs of form.querySelectorAll('[data-card]')) fs.hidden = fs.dataset.card !== card.id;
+  for (const el of form.querySelectorAll('[data-option]')) {
+    el.hidden = !card.options.includes(el.dataset.option);
+  }
+  $('options').hidden = card.options.length === 0;
 
   const page = new URLSearchParams(cardParams(s));
   page.delete('type');

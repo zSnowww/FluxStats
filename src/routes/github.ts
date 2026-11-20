@@ -1,20 +1,28 @@
 import { Hono, type Context } from 'hono';
 import type { z } from 'zod';
 import type { AppError } from '@/domain/AppError';
-import type { Result } from '@/domain/Result';
+import type { ContributionCalendar, GitHubStats, UserLanguages } from '@/domain/models';
+import { failure, success, type Result } from '@/domain/Result';
 import {
   ContributionsQuerySchema,
   GitHubStatsQuerySchema,
   LanguagesQuerySchema,
+  ProfileQuerySchema,
+  ReposQuerySchema,
+  StreakQuerySchema,
   type CardOptions,
 } from '@/domain/StatsSchema';
 import { fetchGitHubStats } from '@/github/stats';
 import { fetchLanguages, selectTopLanguages } from '@/github/languages';
-import { fetchContributions } from '@/github/contributions';
+import { fetchContributionHistory, fetchContributions } from '@/github/contributions';
+import { fetchRepos, selectTopRepos } from '@/github/repos';
 import { renderErrorCard } from '@/cards/error';
 import { renderGitHubStatsCard } from '@/cards/github-stats';
 import { renderLanguagesCard } from '@/cards/languages';
 import { renderActivityCard, renderCalendarCard } from '@/cards/contributions';
+import { renderReposCard } from '@/cards/repos';
+import { renderStreakCard } from '@/cards/streak';
+import { renderProfileCard } from '@/cards/profile';
 import { DEFAULT_THEME, resolveTheme, themes, type Theme, type ThemeName } from '@/themes';
 
 const CACHE_OK = 'public, max-age=1800, s-maxage=3600, stale-while-revalidate=86400';
@@ -90,4 +98,57 @@ github.get('/contributions', (c) =>
     const opts = { theme, hideBorder: q.hide_border, animate: q.animate };
     return q.type === 'activity' ? renderActivityCard(cal, opts) : renderCalendarCard(cal, opts);
   }),
+);
+
+github.get('/repos', (c) =>
+  serveCard(c, ReposQuerySchema, fetchRepos, (data, q, theme) =>
+    renderReposCard(data.login, selectTopRepos(data, q.repos_count, q.exclude, q.hide_archived), {
+      theme,
+      palette: q.palette,
+      hideBorder: q.hide_border,
+      animate: q.animate,
+    }),
+  ),
+);
+
+github.get('/streak', (c) =>
+  serveCard(c, StreakQuerySchema, fetchContributionHistory, (history, q, theme) =>
+    renderStreakCard(history, { theme, hideBorder: q.hide_border, animate: q.animate }),
+  ),
+);
+
+/** Stats, lenguajes y calendario en paralelo; falla con el primer error. */
+async function fetchProfile(
+  username: string,
+): Promise<
+  Result<{ stats: GitHubStats; languages: UserLanguages; calendar: ContributionCalendar }, AppError>
+> {
+  const [stats, languages, calendar] = await Promise.all([
+    fetchGitHubStats(username),
+    fetchLanguages(username),
+    fetchContributions(username),
+  ]);
+  if (stats.isFailure) return failure(stats.error);
+  if (languages.isFailure) return failure(languages.error);
+  if (calendar.isFailure) return failure(calendar.error);
+  return success({ stats: stats.value, languages: languages.value, calendar: calendar.value });
+}
+
+github.get('/profile', (c) =>
+  serveCard(c, ProfileQuerySchema, fetchProfile, (data, q, theme) =>
+    renderProfileCard(
+      {
+        stats: data.stats,
+        languages: selectTopLanguages(data.languages.languages, q.langs_count, q.hide),
+        calendar: data.calendar,
+      },
+      {
+        theme,
+        palette: q.palette,
+        showIcons: q.show_icons,
+        hideBorder: q.hide_border,
+        animate: q.animate,
+      },
+    ),
+  ),
 );

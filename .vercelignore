@@ -1,0 +1,11 @@
+# Nunca subir secretos locales
+.env
+.env.*
+!.env.example
+
+# Solo para desarrollo
+preview/
+tests/
+scripts/*
+!scripts/build-vercel.ts
+node_modules/

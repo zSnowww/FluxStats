@@ -5,6 +5,9 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "types": ["bun"],
+    // El build de Vercel compila con un tsconfig temporal (fuera del repo) que
+    // extiende este; sin typeRoots explícito no encuentra @types/bun.
+    "typeRoots": ["./node_modules/@types"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true,

@@ -15,10 +15,30 @@ All cards accept the common parameters below, plus their own.
 | Stats         | `/api/github/stats`         | `show_icons` (`true`)                                                                                           |
 | Languages     | `/api/github/languages`     | `langs_count` (1-10, `6`), `hide` (`html,css`), `layout` (`bars` \| `compact`), `palette` (`theme` \| `github`) |
 | Contributions | `/api/github/contributions` | `type`: `calendar` (heatmap) or `activity` (weekly curve + current/longest streak)                              |
+| Streak        | `/api/github/streak`        | — (all-time total, current and longest streak, last 30 days)                                                    |
+| Top repos     | `/api/github/repos`         | `repos_count` (1-10, `5`), `exclude` (`repo-a,repo-b`), `hide_archived` (`false`), `palette`                    |
+| Profile       | `/api/github/profile`       | `show_icons`, `langs_count`, `hide`, `palette` (stats + languages + streak in one card)                         |
+
+Top repos never lists the profile README repo (`user/user`). The streak card covers the
+user's whole history: it asks GitHub for every contribution year in a single aliased query.
 
 Languages are measured by code size across the user's public, non-fork repos; anything past
 `langs_count` is grouped into "Other". `palette=theme` (default) shades the theme accent;
 `palette=github` uses GitHub's Linguist colors.
+
+### Decoration
+
+Static pieces for the rest of a README. They don't call GitHub, so they're cached for a day.
+All take `theme` and the color overrides.
+
+| Piece    | Endpoint              | Parameters                                                                                                                                                          |
+| -------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Terminal | `/api/decor/terminal` | `lines` (`;`-separated, up to 8), `prompt` (`~ $`), `title`, `width` (320-1000). Types and erases each line in a loop (SMIL, which GitHub animates inside `<img>`). |
+| Badge    | `/api/decor/badge`    | `label`, `value`, `icon` (`globe`, `telegram`, `instagram`, `mail`, `github`, `link`, `clock`, …). Wrap it in a link: SVG inside `<img>` can't be clicked.          |
+| Divider  | `/api/decor/divider`  | `label` (a word or a kanji), `width` (200-1200). Transparent background.                                                                                            |
+
+Text in decoration uses a monospace font: SVG can't measure text, so widths are computed per
+character (CJK and emoji count as double width).
 
 ### Themes
 

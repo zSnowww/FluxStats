@@ -4,10 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --watch src/index.ts",
-    "start": "bun src/index.ts",
+    "dev": "bun --watch src/bun.ts",
+    "start": "bun src/bun.ts",
     "test": "bun test",
     "preview": "bun scripts/preview.ts",
+    "build:vercel": "bun scripts/build-vercel.ts",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write ."
   },

@@ -33,6 +33,7 @@ const QUERY = /* GraphQL */ `
         first: 100
         ownerAffiliations: OWNER
         isFork: false
+        privacy: PUBLIC
         orderBy: { field: STARGAZERS, direction: DESC }
       ) {
         nodes {
@@ -56,7 +57,8 @@ interface StatsUser {
   pullRequests: { totalCount: number };
   issues: { totalCount: number };
   repositoriesContributedTo: { totalCount: number };
-  repositories: { nodes: Array<{ stargazers: { totalCount: number } }> };
+  // GitHub devuelve `null` en lugar de los repos que el token no puede ver.
+  repositories: { nodes: Array<{ stargazers: { totalCount: number } } | null> };
 }
 
 const cache = new TtlCache<GitHubStats>(30 * 60 * 1000);
@@ -72,7 +74,7 @@ function toStats(user: StatsUser): GitHubStats {
     commits: c.totalCommitContributions + c.restrictedContributionsCount,
     prs: user.pullRequests.totalCount,
     issues: user.issues.totalCount,
-    stars: user.repositories.nodes.reduce((acc, r) => acc + r.stargazers.totalCount, 0),
+    stars: user.repositories.nodes.reduce((acc, r) => acc + (r?.stargazers.totalCount ?? 0), 0),
     followers: user.followers.totalCount,
   };
   return {

@@ -44,3 +44,12 @@ export function formatPercent(fraction: number): string {
 }
 
 export const formatInt = (n: number): string => n.toLocaleString('en-US');
+
+/** "Sep 3 – Sep 14", con año si no es el actual: "Dec 28, 2025 – Jan 4". */
+export function dateRange(start: string | null, end: string | null, now = new Date()): string {
+  if (!start || !end) return '—';
+  const year = String(now.getUTCFullYear());
+  const fmt = (iso: string) =>
+    iso.startsWith(year) ? shortDate(iso) : `${shortDate(iso)}, ${iso.slice(0, 4)}`;
+  return start === end ? fmt(start) : `${fmt(start)} – ${fmt(end)}`;
+}
