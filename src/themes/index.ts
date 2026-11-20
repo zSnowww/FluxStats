@@ -210,3 +210,25 @@ export function resolveTheme(name: ThemeName, o: ThemeOverrides = {}): Theme {
     border: o.border_color ?? base.border,
   };
 }
+
+/** Agrupación para mostrar los temas (generador, README). */
+export const THEME_GROUPS: Array<{ label: string; themes: ThemeName[] }> = [
+  { label: 'FluxStats', themes: ['graphite', 'midnight', 'forest', 'ember'] },
+  {
+    label: 'Ryoku',
+    themes: [
+      'nord',
+      'tokyo-night',
+      'catppuccin-mocha',
+      'rose-pine',
+      'gruvbox',
+      'dracula',
+      'everforest',
+      'kanagawa',
+      'one-dark',
+      'solarized-dark',
+    ],
+  },
+  { label: 'Omarchy', themes: ['ryoku', 'aether', 'aether-sakura'] },
+  { label: 'GitHub', themes: ['github-dark', 'github-light', 'paper'] },
+];

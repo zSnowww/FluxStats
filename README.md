@@ -46,7 +46,7 @@ Every theme is checked for WCAG AA text contrast in `tests/unit/themes.test.ts`.
 ```sh
 cp .env.example .env   # add a GITHUB_TOKEN
 bun install
-bun run dev            # http://localhost:3100
+bun run dev            # http://localhost:3100 opens the card generator
 bun run preview        # renders every card × theme into preview/index.html with sample data
 bun test
 bun run typecheck
@@ -57,6 +57,7 @@ bun run typecheck
 ```
 src/
   app.ts            Hono app and route mounting
+  pages/            generator page (Hono JSX, server-rendered)
   routes/           HTTP: parse query → fetch → render
   github/           GraphQL helper + one fetcher per card (stats, languages, contributions)
   cards/            SVG renderers; frame.ts is the shared shell
@@ -65,5 +66,7 @@ src/
   lib/              escaping, chart helpers (axes, month ticks), TTL cache
 ```
 
-Adding a theme = one object in `src/themes/index.ts`. Adding a card = a renderer in
+`public/assets/` holds the generator's client script and styles (plain JS/CSS, no build step).
+
+Adding a theme = one object in `src/themes/index.ts` (plus its group in `THEME_GROUPS`). Adding a card = a renderer in
 `src/cards/` built on `renderFrame`, plus a route.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { THEME_NAMES, themes } from '@/themes';
+import { THEME_GROUPS, THEME_NAMES, themes } from '@/themes';
 
 const luminance = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -20,5 +20,12 @@ describe('themes', () => {
     expect(contrast(t.title, t.background)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.text, t.background)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t.muted, t.background)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('THEME_GROUPS', () => {
+  it('lists every theme exactly once', () => {
+    const grouped = THEME_GROUPS.flatMap((g) => g.themes);
+    expect([...grouped].sort()).toEqual([...THEME_NAMES].sort());
   });
 });
