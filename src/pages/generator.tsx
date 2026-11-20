@@ -54,6 +54,14 @@ export const GENERATOR_CARDS = [
     options: ['palette', 'repos_count', 'exclude', 'hide_archived'],
   },
   {
+    id: 'building',
+    label: 'Currently building',
+    alt: 'Currently building',
+    path: '/api/github/building',
+    fixed: {},
+    options: ['repos_count'],
+  },
+  {
     id: 'profile',
     label: 'Profile',
     alt: 'GitHub profile summary',

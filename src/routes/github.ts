@@ -4,6 +4,7 @@ import type { AppError } from '@/domain/AppError';
 import type { ContributionCalendar, GitHubStats, UserLanguages } from '@/domain/models';
 import { failure, success, type Result } from '@/domain/Result';
 import {
+  BuildingQuerySchema,
   ContributionsQuerySchema,
   GitHubStatsQuerySchema,
   LanguagesQuerySchema,
@@ -15,6 +16,8 @@ import {
 import { fetchGitHubStats } from '@/github/stats';
 import { fetchLanguages, selectTopLanguages } from '@/github/languages';
 import { fetchContributionHistory, fetchContributions } from '@/github/contributions';
+import { fetchCurrentlyBuilding } from '@/github/building';
+import { renderBuildingCard } from '@/cards/building';
 import { fetchRepos, selectTopRepos } from '@/github/repos';
 import { renderErrorCard } from '@/cards/error';
 import { renderGitHubStatsCard } from '@/cards/github-stats';
@@ -152,5 +155,16 @@ github.get('/profile', (c) =>
         animate: q.animate,
       },
     ),
+  ),
+);
+
+github.get('/building', (c) =>
+  serveCard(c, BuildingQuerySchema, fetchCurrentlyBuilding, (data, q, theme) =>
+    renderBuildingCard(data, {
+      theme,
+      reposCount: q.repos_count,
+      hideBorder: q.hide_border,
+      animate: q.animate,
+    }),
   ),
 );

@@ -3,6 +3,7 @@ import type { ContributionCalendar, ContributionDay, ContributionHistory } from 
 import { failure, type Result } from '@/domain/Result';
 import { TtlCache, cached } from '@/lib/cache';
 import { queryUser } from '@/github/graphql';
+import { fetchPublicCalendar, withPublicCounts } from '@/github/public-calendar';
 
 const QUERY = /* GraphQL */ `
   query ($login: String!) {
@@ -57,23 +58,33 @@ const cache = new TtlCache<ContributionCalendar>(30 * 60 * 1000);
 export const fetchContributions = (
   username: string,
 ): Promise<Result<ContributionCalendar, AppError>> =>
-  cached(cache, username.toLowerCase(), async () =>
-    (await queryUser<CalendarUser>(QUERY, username)).map((user) => {
+  cached(cache, username.toLowerCase(), async () => {
+    const result = await queryUser<CalendarUser>(QUERY, username);
+    if (result.isFailure) return failure(result.error);
+    const publicResult = await fetchPublicCalendar(result.value.login);
+    return result.map((user) => {
       const cal = user.contributionsCollection.contributionCalendar;
-      return {
-        login: user.login,
-        total: cal.totalContributions,
-        weeks: cal.weeks.map((w) =>
+      const weeks = cal.weeks.map((w) =>
+        withPublicCounts(
           w.contributionDays.map((d) => ({
             date: d.date,
             weekday: d.weekday,
             count: d.contributionCount,
             level: LEVELS[d.contributionLevel],
           })),
+          publicResult.isSuccess ? publicResult.value : [],
         ),
+      );
+      return {
+        login: user.login,
+        total: Math.max(
+          cal.totalContributions,
+          weeks.flat().reduce((sum, d) => sum + d.count, 0),
+        ),
+        weeks,
       };
-    }),
-  );
+    });
+  });
 
 // ── Historial completo ──
 // GitHub limita cada contributionsCollection a un año, así que se piden todos
@@ -130,6 +141,20 @@ export const fetchContributionHistory = (
 
     const today = new Date().toISOString().slice(0, 10);
     const result = await queryUser<HistoryUser>(historyQuery(years), username);
+    if (result.isFailure) return failure(result.error);
+    const publicDays: ContributionDay[] = [];
+    // Limita a cuatro peticiones simultáneas para perfiles con muchos años.
+    for (let i = 0; i < years.length; i += 4) {
+      const calendars = await Promise.all(
+        years.slice(i, i + 4).map((year) =>
+          fetchPublicCalendar(result.value.login, {
+            from: `${year}-01-01`,
+            to: year === new Date().getUTCFullYear() ? today : `${year}-12-31`,
+          }),
+        ),
+      );
+      for (const calendar of calendars) if (calendar.isSuccess) publicDays.push(...calendar.value);
+    }
     return result.map((user) => {
       // Un Map por fecha: las semanas del borde de cada año se pueden repetir.
       const byDate = new Map<string, ContributionDay>();
@@ -146,7 +171,10 @@ export const fetchContributionHistory = (
           }
         }
       }
-      const days = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+      const days = withPublicCounts(
+        [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)),
+        publicDays,
+      );
       return {
         login: user.login,
         firstYear: years[0] ?? new Date().getUTCFullYear(),

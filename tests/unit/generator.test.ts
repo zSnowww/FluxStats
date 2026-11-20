@@ -20,6 +20,7 @@ describe('generator page', () => {
       'activity',
       'streak',
       'repos',
+      'building',
       'profile',
     ]);
     expect(config.themes).toHaveLength(THEME_NAMES.length);

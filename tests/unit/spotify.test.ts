@@ -132,12 +132,18 @@ describe('Spotify data and routes', () => {
     if (result.isSuccess) expect(result.value.tracks.map((t) => t.name)).toEqual(['new', 'old']);
   });
 
-  it('without credentials, cards render a generic error (no internals leaked)', async () => {
+  it('without credentials after token expiry, cards render a generic error (no internals leaked)', async () => {
     delete process.env.SPOTIFY_REFRESH_TOKEN;
-    const res = await app.request('/api/spotify/top-tracks?range=long&count=3');
-    const body = await res.text();
-    expect(res.headers.get('content-type')).toContain('image/svg+xml');
-    expect(body).toContain('Spotify is not available');
-    expect(body).not.toContain('refresh');
+    // La prueba anterior obtiene un access token válido durante una hora.
+    const clock = spyOn(Date, 'now').mockReturnValue(Date.now() + 2 * 60 * 60 * 1000);
+    try {
+      const res = await app.request('/api/spotify/top-tracks?range=long&count=3');
+      const body = await res.text();
+      expect(res.headers.get('content-type')).toContain('image/svg+xml');
+      expect(body).toContain('Spotify is not available');
+      expect(body).not.toContain('refresh');
+    } finally {
+      clock.mockRestore();
+    }
   });
 });

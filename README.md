@@ -17,10 +17,29 @@ All cards accept the common parameters below, plus their own.
 | Contributions | `/api/github/contributions` | `type`: `calendar` (heatmap) or `activity` (weekly curve + current/longest streak)                              |
 | Streak        | `/api/github/streak`        | — (all-time total, current and longest streak, last 30 days)                                                    |
 | Top repos     | `/api/github/repos`         | `repos_count` (1-10, `5`), `exclude` (`repo-a,repo-b`), `hide_archived` (`false`), `palette`                    |
+| Currently building | `/api/github/building` | `repos_count` (1-10, `5`); public repos ranked by commits in the last 30 days |
 | Profile       | `/api/github/profile`       | `show_icons`, `langs_count`, `hide`, `palette` (stats + languages + streak in one card)                         |
 
 Top repos never lists the profile README repo (`user/user`). The streak card covers the
 user's whole history: it asks GitHub for every contribution year in a single aliased query.
+
+Calendar, activity, streak and profile contributions also read the public profile calendar,
+including anonymous private activity when the user enables GitHub's **Private contributions**.
+Public calendar requests use no token and are cached for one hour per profile/range per running
+instance (the deployment CDN also caches cards). If GitHub's HTML changes or cannot be fetched,
+the cards fall back to API counts; API counts are never reduced. Profile commits remain an API
+metric and are not inferred from anonymous calendar totals.
+
+**Currently building** lists up to 100 public repositories returned by GitHub's contribution
+API, ranked by the user's commit contributions over the last 30 UTC calendar days (including today).
+The card displays the top `repos_count`. **Private & other work** is the period's total minus
+those displayed commits: it includes anonymous private activity, omitted repositories, issues,
+pull requests, reviews and other contribution types. It is not a count of private commits.
+Private and internal repository names are never displayed, even if the token can access them.
+
+```md
+![Currently building](https://fluxstats-beta.vercel.app/api/github/building?username=zSnowww&theme=ryoku&accent_color=e2342a)
+```
 
 Languages are measured by code size across the user's public, non-fork repos; anything past
 `langs_count` is grouped into "Other". `palette=theme` (default) shades the theme accent;

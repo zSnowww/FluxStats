@@ -78,6 +78,11 @@ export const ReposQuerySchema = CardOptionsSchema.extend({
   palette,
 });
 
+export const BuildingQuerySchema = CardOptionsSchema.extend({
+  username,
+  repos_count: z.coerce.number().int().min(1).max(10).default(5),
+});
+
 export const StreakQuerySchema = CardOptionsSchema.extend({ username });
 
 export const ProfileQuerySchema = CardOptionsSchema.extend({

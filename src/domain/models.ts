@@ -97,3 +97,16 @@ export interface ContributionHistory {
   /** Días en orden cronológico, hasta hoy. */
   days: ContributionDay[];
 }
+
+export interface CurrentBuilding {
+  login: string;
+  from: string;
+  to: string;
+  total: number;
+  repos: Array<{
+    name: string;
+    commits: number;
+    description: string | null;
+    language: { name: string; color: string | null } | null;
+  }>;
+}

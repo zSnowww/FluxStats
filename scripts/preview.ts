@@ -4,6 +4,7 @@ import { mkdir } from 'node:fs/promises';
 import { renderGitHubStatsCard } from '@/cards/github-stats';
 import { renderLanguagesCard } from '@/cards/languages';
 import { renderActivityCard, renderCalendarCard } from '@/cards/contributions';
+import { renderBuildingCard } from '@/cards/building';
 import { renderReposCard } from '@/cards/repos';
 import { renderStreakCard } from '@/cards/streak';
 import { renderProfileCard } from '@/cards/profile';
@@ -52,6 +53,30 @@ const cards: Record<string, (theme: ReturnType<typeof resolveTheme>) => string> 
     renderStreakCard(
       { login: 'octocat', firstYear: 2025, total: calendar.total, days: calendar.weeks.flat() },
       { ...common, theme },
+    ),
+  building: (theme) =>
+    renderBuildingCard(
+      {
+        login: 'octocat',
+        from: '2026-10-22',
+        to: '2026-11-20',
+        total: 189,
+        repos: [
+          {
+            name: 'octocat/FluxStats',
+            commits: 48,
+            description: 'Dynamic SVG cards for your GitHub README',
+            language: null,
+          },
+          {
+            name: 'octocat/Hello-World',
+            commits: 24,
+            description: 'A place to build and share',
+            language: null,
+          },
+        ],
+      },
+      { ...common, theme, reposCount: 5 },
     ),
   profile: (theme) =>
     renderProfileCard(
