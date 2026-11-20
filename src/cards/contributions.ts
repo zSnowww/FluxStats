@@ -96,9 +96,16 @@ export function renderCalendarCard(cal: ContributionCalendar, o: ContributionsCa
   });
 }
 
+export interface ActivityCardOptions extends ContributionsCardOptions {
+  /** Ancho real del SVG (no escalado), para que el texto no crezca al estirarlo. */
+  width?: number;
+  /** Solo el gráfico, sin la franja de racha (útil junto a la card de perfil). */
+  hideStats?: boolean;
+}
+
 /** Curva de contribuciones por semana (pico marcado) + racha actual y más larga. */
-export function renderActivityCard(cal: ContributionCalendar, o: ContributionsCardOptions): string {
-  const width = 450;
+export function renderActivityCard(cal: ContributionCalendar, o: ActivityCardOptions): string {
+  const width = o.width ?? 450;
   const t = o.theme;
   const totals = cal.weeks.map((w) => w.reduce((acc, d) => acc + d.count, 0));
   const max = niceMax(Math.max(0, ...totals));
@@ -107,7 +114,7 @@ export function renderActivityCard(cal: ContributionCalendar, o: ContributionsCa
   const x0 = PADDING + axis;
   const x1 = width - PADDING;
   const top = HEADER_BOTTOM + 34;
-  const bottom = top + 100;
+  const bottom = top + (width >= 600 ? 130 : 100);
   const xAt = (i: number) => x0 + (i * (x1 - x0)) / Math.max(1, totals.length - 1);
   const yAt = (v: number) => bottom - (v / max) * (bottom - top);
 
@@ -147,17 +154,19 @@ export function renderActivityCard(cal: ContributionCalendar, o: ContributionsCa
   </g>`
       : '';
 
-  const strip = statStrip({
-    stats: activityStats(cal),
-    x: PADDING,
-    y: bottom + 34,
-    width: width - PADDING * 2,
-    theme: t,
-  });
+  const strip = o.hideStats
+    ? { svg: '', bottom: bottom + 18 }
+    : statStrip({
+        stats: activityStats(cal),
+        x: PADDING,
+        y: bottom + 34,
+        width: width - PADDING * 2,
+        theme: t,
+      });
 
   return renderFrame({
     width,
-    height: strip.bottom + PADDING - 2,
+    height: strip.bottom + (o.hideStats ? PADDING - 6 : PADDING - 2),
     title: 'Activity',
     subtitle: `@${cal.login} · ${plural(cal.total, 'contribution')} in the past year`,
     theme: t,

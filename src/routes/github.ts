@@ -96,7 +96,9 @@ github.get('/languages', (c) =>
 github.get('/contributions', (c) =>
   serveCard(c, ContributionsQuerySchema, fetchContributions, (cal, q, theme) => {
     const opts = { theme, hideBorder: q.hide_border, animate: q.animate };
-    return q.type === 'activity' ? renderActivityCard(cal, opts) : renderCalendarCard(cal, opts);
+    return q.type === 'activity'
+      ? renderActivityCard(cal, { ...opts, width: q.width, hideStats: q.hide_stats })
+      : renderCalendarCard(cal, opts);
   }),
 );
 

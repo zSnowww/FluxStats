@@ -65,6 +65,9 @@ export const LanguagesQuerySchema = CardOptionsSchema.extend({
 export const ContributionsQuerySchema = CardOptionsSchema.extend({
   username,
   type: z.enum(['calendar', 'activity']).default('calendar'),
+  /** Solo para `activity`. */
+  width: z.coerce.number().int().min(360).max(900).default(450),
+  hide_stats: queryBoolean(false),
 });
 
 export const ReposQuerySchema = CardOptionsSchema.extend({

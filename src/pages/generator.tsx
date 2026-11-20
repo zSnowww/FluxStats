@@ -35,7 +35,7 @@ export const GENERATOR_CARDS = [
     alt: 'Contribution activity and streak',
     path: '/api/github/contributions',
     fixed: { type: 'activity' },
-    options: [],
+    options: ['hide_stats'],
   },
   {
     id: 'streak',
@@ -76,6 +76,7 @@ export const GENERATOR_DEFAULTS = {
   repos_count: '5',
   exclude: '',
   hide_archived: 'false',
+  hide_stats: 'false',
 };
 
 const config = {
@@ -197,6 +198,9 @@ export const GeneratorPage = () => (
               </label>
               <label data-option="show_icons" class="check wide">
                 <input type="checkbox" name="show_icons" checked /> Show icons
+              </label>
+              <label data-option="hide_stats" class="check wide">
+                <input type="checkbox" name="hide_stats" /> Chart only (hide streak stats)
               </label>
               <label data-option="hide_archived" class="check wide">
                 <input type="checkbox" name="hide_archived" /> Hide archived repositories

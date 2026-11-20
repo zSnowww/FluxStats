@@ -61,3 +61,24 @@ describe('contribution cards', () => {
     expect(renderActivityCard(empty, opts)).not.toContain('Week of');
   });
 });
+
+describe('activity card options', () => {
+  const cal = sampleCalendar();
+  const size = (svg: string) =>
+    svg
+      .match(/width="(\d+)" height="(\d+)"/)!
+      .slice(1)
+      .map(Number);
+
+  it('renders at the requested width instead of being scaled', () => {
+    const [w] = size(renderActivityCard(cal, { ...opts, width: 720 }));
+    expect(w).toBe(720);
+  });
+
+  it('hide_stats drops the streak strip and shortens the card', () => {
+    const full = renderActivityCard(cal, opts);
+    const chart = renderActivityCard(cal, { ...opts, hideStats: true });
+    expect(chart).not.toContain('Current streak');
+    expect(size(chart)[1]!).toBeLessThan(size(full)[1]!);
+  });
+});

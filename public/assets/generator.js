@@ -5,7 +5,7 @@ const form = document.getElementById('controls');
 const $ = (id) => document.getElementById(id);
 
 const USERNAME = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
-const CHECKBOXES = ['show_icons', 'hide_border', 'animate', 'hide_archived'];
+const CHECKBOXES = ['show_icons', 'hide_border', 'animate', 'hide_archived', 'hide_stats'];
 const TEXT_FIELDS = [
   'username',
   'theme',
