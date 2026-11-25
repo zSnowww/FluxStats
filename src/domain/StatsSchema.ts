@@ -6,9 +6,13 @@ import { ICON_NAMES } from '@/cards/icons';
 // z.coerce.boolean() trata "false" como true; los query params necesitan esto.
 const queryBoolean = (fallback: boolean) =>
   z
-    .enum(['true', 'false', '1', '0', ''])
+    .enum(['true', 'false', '1', '0', ''], { error: 'Must be true or false' })
     .optional()
     .transform((v) => (v === undefined ? fallback : v === 'true' || v === '1' || v === ''));
+
+/** Mensaje corto si falta el parámetro; los demás errores usan el de zod. */
+const requiredString = (message = 'Required') =>
+  z.string({ error: (issue) => (issue.input === undefined ? message : undefined) });
 
 const hexColor = z
   .string()
@@ -16,7 +20,7 @@ const hexColor = z
   .transform((v) => (v.startsWith('#') ? v : `#${v}`));
 
 export const ThemeNameSchema = z
-  .enum(THEME_NAMES, { errorMap: () => ({ message: 'Unknown theme' }) })
+  .enum(THEME_NAMES, { error: 'Unknown theme' })
   .default(DEFAULT_THEME);
 
 export const CardOptionsSchema = z.object({
@@ -31,8 +35,7 @@ export const CardOptionsSchema = z.object({
   border_color: hexColor.optional(),
 });
 
-const username = z
-  .string()
+const username = requiredString('Username is required')
   .min(1, 'Username is required')
   .max(39)
   .regex(/^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$/, 'Invalid GitHub username');
@@ -100,12 +103,11 @@ export type ContributionsQuery = z.infer<typeof ContributionsQuerySchema>;
 
 // ── Decoración (no consulta GitHub) ──
 
-const shortText = (max: number) => z.string().trim().min(1).max(max);
+const shortText = (max: number) => requiredString().trim().min(1).max(max);
 
 export const TerminalQuerySchema = CardOptionsSchema.extend({
   /** Líneas separadas por `;` */
-  lines: z
-    .string()
+  lines: requiredString()
     .transform((v) =>
       v
         .split(';')
@@ -144,8 +146,7 @@ export const TopTracksQuerySchema = CardOptionsSchema.extend({
 
 export const PlaylistQuerySchema = CardOptionsSchema.extend({
   /** ID o URL de la playlist (open.spotify.com/playlist/…) */
-  id: z
-    .string()
+  id: requiredString()
     .trim()
     .transform(extractPlaylistId)
     .pipe(z.string().regex(/^[A-Za-z0-9]{22}$/, 'Invalid Spotify playlist ID')),
