@@ -27,6 +27,10 @@ export class TtlCache<T> {
     return hit.value;
   }
 
+  clear(): void {
+    this.store.clear();
+  }
+
   set(key: string, value: T): void {
     if (this.store.size >= this.maxEntries) {
       const oldest = this.store.keys().next().value;
@@ -36,7 +40,12 @@ export class TtlCache<T> {
   }
 }
 
-/** Devuelve lo cacheado o ejecuta `load`; solo guarda resultados exitosos. */
+const pending = new WeakMap<object, Map<string, Promise<unknown>>>();
+
+/**
+ * Devuelve lo cacheado o ejecuta `load`; solo guarda resultados exitosos. Las
+ * peticiones simultáneas de una misma clave comparten un único `load`.
+ */
 export async function cached<T, E>(
   cache: TtlCache<T>,
   key: string,
@@ -44,7 +53,18 @@ export async function cached<T, E>(
 ): Promise<Result<T, E>> {
   const hit = cache.get(key);
   if (hit !== undefined) return success(hit);
-  const result = await load();
-  if (result.isSuccess) cache.set(key, result.value);
-  return result;
+
+  const inFlight = pending.get(cache) ?? new Map<string, Promise<unknown>>();
+  pending.set(cache, inFlight);
+  const running = inFlight.get(key);
+  if (running) return running as Promise<Result<T, E>>;
+
+  const promise = load()
+    .then((result) => {
+      if (result.isSuccess) cache.set(key, result.value);
+      return result;
+    })
+    .finally(() => inFlight.delete(key));
+  inFlight.set(key, promise);
+  return promise;
 }

@@ -61,13 +61,17 @@ async function exchange(code: string): Promise<string> {
   return body.refresh_token;
 }
 
-/** Reemplaza o agrega SPOTIFY_REFRESH_TOKEN en .env sin tocar las demás líneas. */
+/** Reemplaza o agrega el refresh token y su fecha en .env sin tocar las demás líneas. */
 async function saveToEnv(token: string) {
   const file = Bun.file('.env');
   const lines = (await file.exists()) ? (await file.text()).split('\n') : [];
-  const kept = lines.filter((l) => !l.startsWith('SPOTIFY_REFRESH_TOKEN='));
+  const kept = lines.filter((l) => !/^SPOTIFY_(REFRESH_TOKEN|AUTHORIZED_AT)=/.test(l));
   while (kept.length && kept.at(-1) === '') kept.pop();
-  kept.push(`SPOTIFY_REFRESH_TOKEN=${token}`, '');
+  kept.push(
+    `SPOTIFY_REFRESH_TOKEN=${token}`,
+    `SPOTIFY_AUTHORIZED_AT=${new Date().toISOString()}`,
+    '',
+  );
   await Bun.write('.env', kept.join('\n'));
 }
 
@@ -113,6 +117,9 @@ const timeout = setTimeout(() => done.reject(new Error('Tiempo agotado (5 min).'
 try {
   await done.promise;
   console.log('✓ Refresh token guardado en .env como SPOTIFY_REFRESH_TOKEN (no se muestra).');
+  console.log(
+    '  Vence en 6 meses. Copia también SPOTIFY_AUTHORIZED_AT al servidor para que avise.',
+  );
 } catch (err) {
   console.error(`✗ ${(err as Error).message}`);
   process.exitCode = 1;

@@ -6,6 +6,7 @@
 import { AppError } from '@/domain/AppError';
 import { failure, success, type Result } from '@/domain/Result';
 import { TtlCache, cached } from '@/lib/cache';
+import { isPlaylistAllowed, refreshTokenWarning } from '@/spotify/config';
 
 const API = 'https://api.spotify.com/v1';
 
@@ -40,6 +41,11 @@ export type TimeRange = 'short_term' | 'medium_term' | 'long_term';
 // ── Token de acceso ──
 
 let accessToken: { value: string; expiresAt: number } | null = null;
+/** Refresh token que Spotify ya rechazó: no se reintenta hasta que cambie. */
+let rejectedRefreshToken: string | null = null;
+/** Hasta cuándo no llamar a la API después de un 429. */
+let blockedUntil = 0;
+const DEFAULT_BLOCK_SECONDS = 60;
 
 async function getAccessToken(): Promise<Result<string, AppError>> {
   if (accessToken && accessToken.expiresAt > Date.now() + 30_000) return success(accessToken.value);
@@ -50,6 +56,8 @@ async function getAccessToken(): Promise<Result<string, AppError>> {
     SPOTIFY_REFRESH_TOKEN: refresh,
   } = process.env;
   if (!id || !secret || !refresh) return failure(AppError.internal('Spotify is not configured'));
+  if (refresh === rejectedRefreshToken)
+    return failure(AppError.internal('Spotify refresh token was already rejected'));
 
   let res: Response;
   try {
@@ -67,9 +75,19 @@ async function getAccessToken(): Promise<Result<string, AppError>> {
   }
   const body = (await res.json()) as { access_token?: string; expires_in?: number; error?: string };
   if (!res.ok || !body.access_token) {
-    // invalid_grant = refresh token revocado o vencido: hay que repetir spotify:auth.
+    // invalid_grant = refresh token revocado o vencido: reintentar no sirve.
+    if (body.error === 'invalid_grant') {
+      rejectedRefreshToken = refresh;
+      return failure(
+        AppError.internal(
+          'Spotify refresh token expired or was revoked (invalid_grant). Run: bun run spotify:auth',
+        ),
+      );
+    }
     return failure(AppError.internal(`Spotify token refresh failed: ${body.error ?? res.status}`));
   }
+  const warning = refreshTokenWarning(process.env.SPOTIFY_AUTHORIZED_AT);
+  if (warning) console.warn(warning);
   accessToken = {
     value: body.access_token,
     expiresAt: Date.now() + (body.expires_in ?? 3600) * 1000,
@@ -77,7 +95,10 @@ async function getAccessToken(): Promise<Result<string, AppError>> {
   return success(body.access_token);
 }
 
+const rateLimited = () => AppError.rateLimited('Spotify rate limit reached, try again later');
+
 async function spotifyGet<T>(path: string): Promise<Result<T, AppError>> {
+  if (Date.now() < blockedUntil) return failure(rateLimited());
   const token = await getAccessToken();
   if (token.isFailure) return failure(token.error);
 
@@ -91,8 +112,11 @@ async function spotifyGet<T>(path: string): Promise<Result<T, AppError>> {
     return failure(AppError.external('Could not reach Spotify', { cause: String(err) }));
   }
   if (res.status === 404) return failure(AppError.notFound('Spotify item not found'));
-  if (res.status === 429)
-    return failure(AppError.rateLimited('Spotify rate limit reached, try again later'));
+  if (res.status === 429) {
+    const seconds = Number(res.headers.get('retry-after')) || DEFAULT_BLOCK_SECONDS;
+    blockedUntil = Date.now() + seconds * 1000;
+    return failure(rateLimited());
+  }
   if (res.status === 401 || res.status === 403) {
     accessToken = null;
     return failure(AppError.internal(`Spotify denied access (${res.status})`));
@@ -155,19 +179,24 @@ const toTrack = async (t: ApiTrack, coverPx: number): Promise<SpotifyTrack> => (
   url: t.external_urls.spotify,
 });
 
-const topCache = new TtlCache<SpotifyTrack[]>(60 * 60 * 1000);
+// Se cachea siempre la respuesta completa y se recorta al servir: variar `count`
+// u `order` en la URL no genera llamadas nuevas a Spotify.
+const MAX_TRACKS = 10;
+const topCache = new TtlCache<ApiTrack[]>(60 * 60 * 1000);
 
-export const fetchTopTracks = (
+export async function fetchTopTracks(
   range: TimeRange,
   limit: number,
-): Promise<Result<SpotifyTrack[], AppError>> =>
-  cached(topCache, `${range}:${limit}`, async () => {
+): Promise<Result<SpotifyTrack[], AppError>> {
+  const top = await cached<ApiTrack[], AppError>(topCache, range, async () => {
     const res = await spotifyGet<{ items: ApiTrack[] }>(
-      `/me/top/tracks?time_range=${range}&limit=${limit}`,
+      `/me/top/tracks?time_range=${range}&limit=${MAX_TRACKS}`,
     );
-    if (res.isFailure) return failure(res.error);
-    return success(await Promise.all(res.value.items.map((t) => toTrack(t, 40))));
+    return res.isFailure ? failure(res.error) : success(res.value.items);
   });
+  if (top.isFailure) return failure(top.error);
+  return success(await Promise.all(top.value.slice(0, limit).map((t) => toTrack(t, 40))));
+}
 
 interface ApiPlaylist {
   name: string;
@@ -182,40 +211,56 @@ interface ApiPlaylist {
   };
 }
 
-const playlistCache = new TtlCache<SpotifyPlaylist>(30 * 60 * 1000);
+const playlistCache = new TtlCache<ApiPlaylist>(30 * 60 * 1000);
 
 /**
  * Metadatos y canciones de una playlist. Spotify solo devuelve las canciones
  * de playlists propias o en las que la cuenta colabora.
  * `order: 'recent'` muestra primero lo último que se agregó.
  */
-export const fetchPlaylist = (
+export async function fetchPlaylist(
   id: string,
   limit: number,
   order: 'playlist' | 'recent',
-): Promise<Result<SpotifyPlaylist, AppError>> =>
-  cached(playlistCache, `${id}:${limit}:${order}`, async () => {
-    const res = await spotifyGet<ApiPlaylist>(`/playlists/${encodeURIComponent(id)}`);
-    if (res.isFailure) return failure(res.error);
-    const p = res.value;
+): Promise<Result<SpotifyPlaylist, AppError>> {
+  if (!isPlaylistAllowed(id))
+    return failure(AppError.notFound('This playlist is not enabled on this server'));
 
-    const entries = (p.items?.items ?? []).filter(
-      (e): e is typeof e & { item: ApiTrack } => !!e.item && !e.is_local,
-    );
-    if (order === 'recent') entries.sort((a, b) => b.added_at.localeCompare(a.added_at));
+  const res = await cached(playlistCache, id, () =>
+    spotifyGet<ApiPlaylist>(`/playlists/${encodeURIComponent(id)}`),
+  );
+  if (res.isFailure) return failure(res.error);
+  const p = res.value;
 
-    const tracks = await Promise.all(
+  const entries = (p.items?.items ?? []).filter(
+    (e): e is typeof e & { item: ApiTrack } => !!e.item && !e.is_local,
+  );
+  if (order === 'recent') entries.sort((a, b) => b.added_at.localeCompare(a.added_at));
+
+  const [cover, tracks] = await Promise.all([
+    toDataUri(pickImage(p.images ?? [], 72)),
+    Promise.all(
       entries
         .slice(0, limit)
         .map(async (e) => ({ ...(await toTrack(e.item, 36)), addedAt: e.added_at })),
-    );
-    return success({
-      name: p.name,
-      owner: p.owner.display_name ?? p.owner.id,
-      description: p.description ?? '',
-      total: p.items?.total ?? entries.length,
-      cover: await toDataUri(pickImage(p.images ?? [], 72)),
-      url: p.external_urls.spotify,
-      tracks,
-    });
+    ),
+  ]);
+  return success({
+    name: p.name,
+    owner: p.owner.display_name ?? p.owner.id,
+    description: p.description ?? '',
+    total: p.items?.total ?? entries.length,
+    cover,
+    url: p.external_urls.spotify,
+    tracks,
   });
+}
+
+/** Solo para tests: descarta tokens, bloqueos y cachés. */
+export function resetSpotifyState(): void {
+  accessToken = null;
+  rejectedRefreshToken = null;
+  blockedUntil = 0;
+  topCache.clear();
+  playlistCache.clear();
+}
