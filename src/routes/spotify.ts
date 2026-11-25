@@ -24,7 +24,7 @@ const errorSvg = (message: string, themeName?: string) =>
     CACHE_ERROR,
   );
 
-async function serveSpotify<S extends z.ZodType<CardOptions, z.ZodTypeDef, unknown>, D>(
+async function serveSpotify<S extends z.ZodType<CardOptions, unknown>, D>(
   c: Context,
   schema: S,
   load: (q: z.output<S>) => Promise<Result<D, AppError>>,
