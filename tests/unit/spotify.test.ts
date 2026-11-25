@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { app } from '@/app';
 import { PlaylistQuerySchema, TopTracksQuerySchema } from '@/domain/StatsSchema';
-import { fetchPlaylist, pickImage, type SpotifyTrack } from '@/spotify/client';
+import {
+  fetchPlaylist,
+  fetchTopTracks,
+  pickImage,
+  resetSpotifyState,
+  type SpotifyTrack,
+} from '@/spotify/client';
+import { isPlaylistAllowed, refreshTokenWarning } from '@/spotify/config';
 import { renderPlaylistCard, renderTopTracksCard } from '@/cards/spotify';
 import { resolveTheme } from '@/themes';
 
@@ -16,6 +23,8 @@ const track = (name: string, artists = ['Artist']): SpotifyTrack => ({
   durationMs: 185_000,
   url: 'https://open.spotify.com/track/x',
 });
+
+const PLAYLIST_ID = 'A'.repeat(22);
 
 describe('pickImage', () => {
   const images = [640, 300, 64].map((w) => ({ url: `u${w}`, width: w, height: w }));
@@ -87,9 +96,13 @@ describe('Spotify data and routes', () => {
     process.env.SPOTIFY_CLIENT_ID = 'id';
     process.env.SPOTIFY_CLIENT_SECRET = 'secret';
     process.env.SPOTIFY_REFRESH_TOKEN = 'refresh';
+    process.env.SPOTIFY_PLAYLIST_IDS = PLAYLIST_ID;
+    delete process.env.SPOTIFY_AUTHORIZED_AT;
+    resetSpotifyState();
   });
   afterEach(() => {
     process.env = { ...saved };
+    resetSpotifyState();
   });
 
   it('orders a playlist by most recently added and skips local/unavailable tracks', async () => {
@@ -122,11 +135,7 @@ describe('Spotify data and routes', () => {
         },
       });
     }) as unknown as typeof fetch);
-    const result = await fetchPlaylist(
-      `AAAAAAAAAAAAAAAAAAAA${Date.now() % 100}`.slice(0, 22),
-      5,
-      'recent',
-    );
+    const result = await fetchPlaylist(PLAYLIST_ID, 5, 'recent');
     spy.mockRestore();
     expect(result.isSuccess).toBe(true);
     if (result.isSuccess) expect(result.value.tracks.map((t) => t.name)).toEqual(['new', 'old']);
@@ -145,5 +154,169 @@ describe('Spotify data and routes', () => {
     } finally {
       clock.mockRestore();
     }
+  });
+
+  /** Simula Spotify y registra las URLs pedidas. */
+  const mockSpotify = (api: (url: string) => Response, token?: () => Response) => {
+    const urls: string[] = [];
+    const spy = spyOn(globalThis, 'fetch').mockImplementation((async (
+      input: string | URL | Request,
+    ) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.includes('/api/token'))
+        return token?.() ?? Response.json({ access_token: 't', expires_in: 3600 });
+      return api(url);
+    }) as unknown as typeof fetch);
+    const count = (part: string) => urls.filter((u) => u.includes(part)).length;
+    return { urls, count, restore: () => spy.mockRestore() };
+  };
+
+  const apiTracks = Array.from({ length: 10 }, (_, i) => ({
+    name: `t${i}`,
+    duration_ms: 1000,
+    artists: [{ name: 'A' }],
+    album: { name: 'Al', images: [] },
+    external_urls: { spotify: 'u' },
+  }));
+  const apiPlaylist = {
+    name: 'P',
+    description: null,
+    owner: { display_name: 'J', id: 'j' },
+    images: [],
+    external_urls: { spotify: 'u' },
+    items: {
+      total: 10,
+      items: apiTracks.map((item, i) => ({
+        added_at: `2026-01-0${i}T00:00:00Z`,
+        is_local: false,
+        item,
+      })),
+    },
+  };
+
+  it('never asks Spotify for a playlist outside the allowlist', async () => {
+    const m = mockSpotify(() => Response.json(apiPlaylist));
+    try {
+      const other = await app.request(`/api/spotify/playlist?id=${'B'.repeat(22)}`);
+      expect(await other.text()).toContain('not enabled');
+      delete process.env.SPOTIFY_PLAYLIST_IDS;
+      const unset = await app.request(`/api/spotify/playlist?id=${PLAYLIST_ID}`);
+      expect(await unset.text()).toContain('not enabled');
+      expect(m.urls).toEqual([]);
+    } finally {
+      m.restore();
+    }
+  });
+
+  it('revokes access at once when a cached playlist leaves the allowlist', async () => {
+    const m = mockSpotify(() => Response.json(apiPlaylist));
+    try {
+      expect((await fetchPlaylist(PLAYLIST_ID, 5, 'recent')).isSuccess).toBe(true);
+      process.env.SPOTIFY_PLAYLIST_IDS = '';
+      expect((await fetchPlaylist(PLAYLIST_ID, 5, 'recent')).isFailure).toBe(true);
+    } finally {
+      m.restore();
+    }
+  });
+
+  it('reuses one API call across counts and orders, without mixing the orders', async () => {
+    const m = mockSpotify((url) =>
+      Response.json(url.includes('/playlists/') ? apiPlaylist : { items: apiTracks }),
+    );
+    const names = async (count: number, order: 'recent' | 'playlist') => {
+      const r = await fetchPlaylist(PLAYLIST_ID, count, order);
+      return r.isSuccess ? r.value.tracks.map((t) => t.name) : [];
+    };
+    try {
+      expect(await names(2, 'recent')).toEqual(['t9', 't8']);
+      expect(await names(3, 'playlist')).toEqual(['t0', 't1', 't2']);
+      expect(m.count('/playlists/')).toBe(1);
+      const top3 = await fetchTopTracks('short_term', 3);
+      const top10 = await fetchTopTracks('short_term', 10);
+      expect(top3.isSuccess && top3.value.length).toBe(3);
+      expect(top10.isSuccess && top10.value.length).toBe(10);
+      expect(m.count('/me/top/tracks')).toBe(1);
+    } finally {
+      m.restore();
+    }
+  });
+
+  it('shares one call between simultaneous requests', async () => {
+    const m = mockSpotify(() => Response.json({ items: apiTracks }));
+    try {
+      await Promise.all([1, 2, 3].map((n) => fetchTopTracks('short_term', n)));
+      expect(m.count('/me/top/tracks')).toBe(1);
+    } finally {
+      m.restore();
+    }
+  });
+
+  it('stops calling Spotify until Retry-After passes', async () => {
+    const m = mockSpotify(
+      () => new Response('', { status: 429, headers: { 'Retry-After': '120' } }),
+    );
+    const start = Date.now();
+    const clock = spyOn(Date, 'now').mockReturnValue(start);
+    try {
+      await fetchTopTracks('short_term', 5);
+      clock.mockReturnValue(start + 119_000);
+      await fetchTopTracks('long_term', 5);
+      expect(m.count('/me/top/tracks')).toBe(1);
+      clock.mockReturnValue(start + 121_000);
+      await fetchTopTracks('long_term', 5);
+      expect(m.count('/me/top/tracks')).toBe(2);
+    } finally {
+      clock.mockRestore();
+      m.restore();
+    }
+  });
+
+  it('does not retry a rejected refresh token, but tries a new one', async () => {
+    const m = mockSpotify(
+      () => Response.json({ items: [] }),
+      () => Response.json({ error: 'invalid_grant' }, { status: 400 }),
+    );
+    try {
+      const first = await fetchTopTracks('short_term', 5);
+      expect(first.isFailure && first.error.message).toContain('invalid_grant');
+      await fetchTopTracks('long_term', 5);
+      expect(m.count('/api/token')).toBe(1);
+      process.env.SPOTIFY_REFRESH_TOKEN = 'new';
+      await fetchTopTracks('short_term', 5);
+      expect(m.count('/api/token')).toBe(2);
+    } finally {
+      m.restore();
+    }
+  });
+
+  it('accepts IDs, URLs and URIs in the allowlist', () => {
+    const [a, b, c] = ['A', 'B', 'C'].map((l) => l.repeat(22)) as [string, string, string];
+    process.env.SPOTIFY_PLAYLIST_IDS = `${a}, https://open.spotify.com/playlist/${b}?si=x,spotify:playlist:${c}`;
+    for (const id of [a, b, c]) expect(isPlaylistAllowed(id)).toBe(true);
+    expect(isPlaylistAllowed('D'.repeat(22))).toBe(false);
+  });
+});
+
+describe('refreshTokenWarning', () => {
+  const at = (d: string) => Date.parse(d);
+
+  it('warns only in the last 30 days and after expiry', () => {
+    const auth = '2026-01-15T00:00:00Z';
+    expect(refreshTokenWarning(auth, at('2026-06-01T00:00:00Z'))).toBeNull();
+    expect(refreshTokenWarning(auth, at('2026-07-05T00:00:00Z'))).toContain(
+      'in 10 day(s) (2026-07-15)',
+    );
+    expect(refreshTokenWarning(auth, at('2026-07-16T00:00:00Z'))).toContain(
+      'expired on 2026-07-15',
+    );
+  });
+
+  it('handles month ends, missing and invalid dates', () => {
+    expect(refreshTokenWarning('2026-08-31T00:00:00Z', at('2027-02-20T00:00:00Z'))).toContain(
+      '2027-02-28',
+    );
+    expect(refreshTokenWarning(undefined)).toBeNull();
+    expect(refreshTokenWarning('nope')).toContain('not a valid date');
   });
 });

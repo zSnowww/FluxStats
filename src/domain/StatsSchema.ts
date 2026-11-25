@@ -1,3 +1,4 @@
+import { extractPlaylistId } from '@/spotify/config';
 import { z } from 'zod';
 import { DEFAULT_THEME, THEME_NAMES } from '@/themes';
 import { ICON_NAMES } from '@/cards/icons';
@@ -146,7 +147,7 @@ export const PlaylistQuerySchema = CardOptionsSchema.extend({
   id: z
     .string()
     .trim()
-    .transform((v) => v.match(/playlist[/:]([A-Za-z0-9]{22})/)?.[1] ?? v)
+    .transform(extractPlaylistId)
     .pipe(z.string().regex(/^[A-Za-z0-9]{22}$/, 'Invalid Spotify playlist ID')),
   count: z.coerce.number().int().min(1).max(10).default(5),
   order: z.enum(['recent', 'playlist']).default('recent'),
