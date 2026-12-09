@@ -28,6 +28,32 @@ export interface BadgeRenderOptions {
 
 const MONO_CSS = `.mono { font-family: ${MONO_FONT} }`;
 
+function rgb(hex: string): [number, number, number] {
+  const raw = hex.slice(1);
+  const full = raw.length === 3 ? [...raw].map((c) => c + c).join('') : raw;
+  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)) as [number, number, number];
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = rgb(hex).map((n) => {
+    const c = n / 255;
+    return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+  });
+  return .2126 * r! + .7152 * g! + .0722 * b!;
+}
+
+function contrast(a: string, b: string): number {
+  const l1 = luminance(a);
+  const l2 = luminance(b);
+  return (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05);
+}
+
+function readable(requested: string, background: string, preferred: string, transparent: boolean): string {
+  if (transparent || contrast(requested, background) >= 4.5) return requested;
+  if (contrast(preferred, background) >= 4.5) return preferred;
+  return contrast('#000000', background) >= contrast('#ffffff', background) ? '#000000' : '#ffffff';
+}
+
 /** The original renderer is deliberately kept byte-for-byte for existing README URLs. */
 function renderLegacyBadge(o: BadgeRenderOptions): string {
   const t = o.theme;
@@ -77,14 +103,15 @@ export function renderBadge(o: BadgeRenderOptions): string {
   const separatorW = o.value && o.separator ? 1 : 0;
   const leftW = pad + iconW + labelW + pad;
   const width = Math.ceil(o.style === 'editorial'
-    ? pad * 2 + Math.max(labelW + iconW, valueW, 24)
+    ? pad * 2 + Math.max(labelW + iconW, valueW + 10, 24)
     : o.style === 'terminal'
       ? leftW + fontSize + (o.value ? separatorW + pad + valueW + pad + fontSize : 0)
       : leftW + (o.value ? separatorW + pad + valueW + pad : 0));
   const y = height / 2 + fontSize * .35;
   const radius = Math.min(o.radius, height / 2);
-  const labelColor = o.labelColor ?? (o.style === 'classic' ? t.text : t.muted);
-  const valueColor = o.valueColor ?? (o.style === 'classic' ? t.background : t.title);
+  const labelColor = readable(o.labelColor ?? (o.style === 'classic' ? t.text : t.muted), t.background, t.title, o.transparent);
+  const valueBackground = o.style === 'classic' && o.value && !o.transparent ? t.accent : t.background;
+  const valueColor = readable(o.valueColor ?? (valueBackground === t.accent ? t.background : t.title), valueBackground, valueBackground === t.accent ? t.background : t.title, o.transparent);
   const iconColor = o.iconColor ?? t.accent;
   const icon = o.icon
     ? `<g data-icon="${o.icon}" class="icon" transform="translate(${pad}, ${height / 2 - 7}) scale(.875)" style="stroke:${iconColor};color:${iconColor}">${icons[o.icon]}</g>`
@@ -112,18 +139,17 @@ export function renderBadge(o: BadgeRenderOptions): string {
       break;
     case 'outline':
       body = `${o.transparent ? '' : full(t.background, t.accent)}${o.transparent ? full('none', t.accent) : ''}
-        ${icon}${labelText.replace(`fill="${labelColor}"`, `fill="${o.labelColor ?? t.accent}"`)}${rule}
-        ${valueText.replace(`fill="${valueColor}"`, `fill="${o.valueColor ?? t.accent}"`)}`;
+        ${icon}${labelText}${rule}${valueText}`;
       break;
     case 'terminal':
       body = `${base}<text class="mono" x="${pad}" y="${y}" fill="${t.accent}" font-size="${fontSize}">›</text>
-        <text class="mono" x="${labelX + fontSize}" y="${y}" fill="${o.labelColor ?? t.accent}" font-size="${fontSize}">${esc(label.toLowerCase())}:</text>
-        ${o.value ? `<text class="mono" x="${valueX + fontSize}" y="${y}" fill="${o.valueColor ?? t.title}" font-size="${fontSize}">${esc(o.value.toLowerCase())}</text>` : ''}`;
+        <text class="mono" x="${labelX + fontSize}" y="${y}" fill="${labelColor}" font-size="${fontSize}">${esc(label.toLowerCase())}:</text>
+        ${o.value ? `<text class="mono" x="${valueX + fontSize}" y="${y}" fill="${valueColor}" font-size="${fontSize}">${esc(o.value.toLowerCase())}</text>` : ''}`;
       break;
     case 'soft':
       body = `${o.transparent ? '' : full(t.background, 'none')}
         ${o.transparent ? '' : `<rect width="${width}" height="${height}" rx="${radius}" fill="${t.accent}" opacity=".12"/>`}
-        ${icon}${labelText}${o.value ? `<text class="mono" x="${valueX}" y="${y}" fill="${o.valueColor ?? t.accent}" font-size="${fontSize}" font-weight="${o.fontWeight}">${esc(o.value)}</text>` : ''}`;
+        ${icon}${labelText}${valueText}`;
       break;
     case 'minimal':
       body = `${base}${icon}${labelText}${rule}${valueText}`;
@@ -133,7 +159,7 @@ export function renderBadge(o: BadgeRenderOptions): string {
       const lower = Math.min(fontSize, height * .38);
       body = `${base}<path d="M${pad} ${height - 5}l6 -${Math.min(10, height / 3)}" stroke="${t.accent}" stroke-width="2"/>
         <text class="mono" x="${pad + iconW}" y="${Math.max(8, height * .37)}" fill="${labelColor}" font-size="${small}">${esc(label)}</text>
-        ${o.value ? `<text class="mono" x="${pad}" y="${height - 5}" fill="${o.valueColor ?? t.title}" font-size="${lower}" font-weight="${o.fontWeight}">${esc(o.value)}</text>` : ''}${icon}`;
+        ${o.value ? `<text class="mono" x="${pad + 10}" y="${height - 5}" fill="${valueColor}" font-size="${lower}" font-weight="${o.fontWeight}">${esc(o.value)}</text>` : ''}${icon}`;
       break;
     }
   }

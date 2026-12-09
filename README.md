@@ -59,17 +59,43 @@ All take `theme` and the color overrides.
 | Piece    | Endpoint              | Parameters                                                                                                                                                          |
 | -------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Terminal | `/api/decor/terminal` | `lines` (`;`-separated, up to 8), `prompt` (`~ $`), `title`, `width` (320-1000). Types and erases each line in a loop (SMIL, which GitHub animates inside `<img>`). |
-| Badge    | `/api/decor/badge`    | `label`, `value`, `icon` (`globe`, `telegram`, `instagram`, `mail`, `github`, `link`, `clock`, …). Wrap it in a link: SVG inside `<img>` can't be clicked.          |
+| Badge    | `/api/decor/badge`    | Existing badge URL, preserved for old READMEs. Accepts the new options below when supplied. Wrap it in a link: SVG inside `<img>` can't be clicked.           |
 | Divider  | `/api/decor/divider`  | `label` (a word or a kanji), `width` (200-1200). Transparent background.                                                                                            |
 
 Text in decoration uses a monospace font: SVG can't measure text, so widths are computed per
 character (CJK and emoji count as double width).
+
+### Flux Badges
+
+`/api/badges/static` creates a custom badge without GitHub data. For example:
+
+```md
+![Build](https://your-host/api/badges/static?label=BUILD&value=Passing&theme=xml-studio&style=outline&icon=dot&radius=6&height=30)
+```
+
+| Parameter | Values / limit | Default |
+| --- | --- | --- |
+| `label`, `value` | Text up to 30 / 40 characters; `label` required | — |
+| `style` | `classic`, `outline`, `terminal`, `soft`, `minimal`, `editorial` | `classic` |
+| `icon` | Built-in icon name, including `dot`, `check`, `code`, `star`, `github` | none |
+| `radius`, `height`, `padding` | 0–32 (at most half the height), 20–64, 4–32 | `6`, `30`, `11` |
+| `font_size`, `font_weight` | 9–24; 400, 500, 600, 700 | `12`, `600` |
+| `separator`, `uppercase`, `transparent` | `true` or `false` | `true`, `true`, `false` |
+| `icon_color`, `label_color`, `value_color` | Hex color, with or without `#` | theme colors |
+
+The six styles change layout and geometry, not only colors. SVG text uses a monospace fallback
+so the server can calculate its width. On opaque badges, text colors with less than 4.5:1
+contrast are replaced by a readable theme color. A transparent badge cannot know the README
+background, so explicit text colors are preserved. The original `/api/decor/badge` appearance
+remains unchanged unless a new badge option is passed; an explicit `style=classic` selects the
+new two-part composition.
 
 ### Themes
 
 | Group         | Themes                                                                                                                               |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | FluxStats     | `graphite` (default), `midnight`, `forest`, `ember`                                                                                  |
+| Studios       | `xml-studio` (dark surfaces, mint accent)                                                                                          |
 | Ryoku schemes | `nord`, `tokyo-night`, `catppuccin-mocha`, `rose-pine`, `gruvbox`, `dracula`, `everforest`, `kanagawa`, `one-dark`, `solarized-dark` |
 | Omarchy       | `ryoku`, `aether`, `aether-sakura`                                                                                                   |
 | GitHub        | `github-dark`, `github-light`, `paper`                                                                                               |

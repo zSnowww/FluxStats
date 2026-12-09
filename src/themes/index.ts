@@ -52,6 +52,14 @@ export const themes = {
     muted: '#8f8178',
     accent: '#c98a55',
   },
+  'xml-studio': {
+    background: '#0a0b0d',
+    border: '#20242c',
+    title: '#f8fafc',
+    text: '#cbd5e1',
+    muted: '#94a3b8',
+    accent: '#00e599',
+  },
   // ── Esquemas estáticos de Ryoku (`ryoku-shell theme catalog`) ──
   nord: {
     background: '#2e3440',
@@ -214,6 +222,7 @@ export function resolveTheme(name: ThemeName, o: ThemeOverrides = {}): Theme {
 /** Agrupación para mostrar los temas (generador, README). */
 export const THEME_GROUPS: Array<{ label: string; themes: ThemeName[] }> = [
   { label: 'FluxStats', themes: ['graphite', 'midnight', 'forest', 'ember'] },
+  { label: 'Studios', themes: ['xml-studio'] },
   {
     label: 'Ryoku',
     themes: [

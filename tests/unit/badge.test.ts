@@ -50,4 +50,20 @@ describe('badge compositions', () => {
     expect(output).not.toContain('data-separator="true"');
     expect(output).not.toContain('data-background="true"');
   });
+
+  it('keeps classic value text legible when a custom color lacks contrast', async () => {
+    const output = await svg('/api/badges/static?label=Build&value=Passing&theme=xml-studio&style=classic&value_color=ffffff');
+    expect(output).toContain('fill="#0a0b0d"');
+    expect(output).not.toContain('fill="#ffffff" font-size="12" font-weight="600">Passing</text>');
+  });
+
+  it('preserves explicit text color when the badge is transparent', async () => {
+    const output = await svg('/api/badges/static?label=Build&value=Passing&theme=xml-studio&style=minimal&transparent=true&value_color=ffffff');
+    expect(output).toContain('fill="#ffffff" font-size="12" font-weight="600">Passing</text>');
+  });
+
+  it('reserves a separate gutter for the editorial accent slash', async () => {
+    const output = await svg('/api/badges/static?label=BUILD&value=Passing&theme=xml-studio&style=editorial&height=40');
+    expect(output).toMatch(/<text class="mono" x="21" y="35"[^>]*>Passing<\/text>/);
+  });
 });

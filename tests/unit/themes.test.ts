@@ -15,6 +15,13 @@ const contrast = (a: string, b: string) => {
 };
 
 describe('themes', () => {
+  it('uses the XML Studio brand tokens without changing the global default', () => {
+    const xml = (themes as Record<string, typeof themes.graphite>)['xml-studio'];
+    expect(xml?.background).toBe('#0a0b0d');
+    expect(xml?.accent).toBe('#00e599');
+    expect(xml?.title).toBe('#f8fafc');
+    expect(THEME_GROUPS.flatMap((g) => g.themes)).toContain('xml-studio');
+  });
   it.each(THEME_NAMES.map((n) => [n]))('%s keeps text readable (WCAG AA)', (name) => {
     const t = themes[name];
     expect(contrast(t.title, t.background)).toBeGreaterThanOrEqual(4.5);
