@@ -131,6 +131,20 @@ packages such as `@scope/pkg` (URL-encode the package name):
 Successful npm counts refresh hourly; an unavailable package or service shows an error SVG
 with a one-minute cache lifetime.
 
+### Flux Microcards
+
+Compact SVG charts are available at `/api/microcards/static`. Static examples use only the
+numbers in the URL; they do not claim to measure a live service:
+
+```md
+![Coverage](https://your-host/api/microcards/static?label=COVERAGE&value=87.5%25&kind=progress&percent=87.5&theme=xml-studio-light)
+![Activity](https://your-host/api/microcards/static?label=ACTIVITY&value=%2B24&kind=bar&points=10,40,0,80,60,100&theme=xml-studio)
+```
+
+`kind` is `bar`, `sparkline`, or `progress`. Bars and sparklines require 2–30 comma-separated
+`points` in the range 0–100. Progress requires `percent` in the same range. Static Microcards
+are cached for a day.
+
 ### Themes
 
 | Group         | Themes                                                                                                                               |
