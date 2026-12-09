@@ -14,7 +14,7 @@ export interface DailyCommitActivity {
 }
 const commitCache = new TtlCache<DailyCommitActivity>(15 * 60_000);
 
-async function githubGet(path: string): Promise<Result<unknown, AppError>> {
+async function githubGet(path: string, emptyOnConflict = false): Promise<Result<unknown, AppError>> {
   let response: Response;
   try {
     response = await fetch(`${API}${path}`, {
@@ -30,6 +30,7 @@ async function githubGet(path: string): Promise<Result<unknown, AppError>> {
     return failure(AppError.external('Could not reach GitHub'));
   }
   if (response.status === 404) return failure(AppError.notFound('Repository or resource not found'));
+  if (response.status === 409 && emptyOnConflict) return success([]);
   if (response.status === 403 || response.status === 429)
     return failure(AppError.rateLimited('GitHub rate limit reached, try again later'));
   if (!response.ok) return failure(AppError.external(`GitHub responded ${response.status}`));
@@ -162,7 +163,7 @@ export async function loadGitHubCommitActivity(
         since: new Date(start).toISOString(), until: now.toISOString(),
         per_page: '100', page: String(page),
       });
-      const result = await githubGet(`${base}/commits?${query}`);
+      const result = await githubGet(`${base}/commits?${query}`, true);
       if (result.isFailure) return failure(result.error);
       if (!Array.isArray(result.value)) return failure(AppError.external('Unexpected GitHub response'));
       const commits = result.value as Array<{ commit?: { author?: { date?: string } } }>;

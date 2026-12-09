@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { app } from '@/app';
+
+const spies: Array<{ mockRestore(): void }> = [];
+afterEach(() => { for (const spy of spies.splice(0)) spy.mockRestore(); });
 
 describe('Flux Microcards', () => {
   it('renders bars, a sparkline, and a progress track as distinct SVG shapes', async () => {
@@ -24,5 +27,31 @@ describe('Flux Microcards', () => {
     const valid = await app.request('/api/microcards/static?label=%3C%26&value=%22%3E&kind=progress&percent=50');
     expect(await valid.text()).toContain('&lt;&amp;');
     expect(valid.headers.get('Cache-Control')).toContain('max-age=86400');
+  });
+
+  it('renders a GitHub commit activity series from the shared adapter with a 15-minute TTL', async () => {
+    const clock = spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-09T12:00:00Z'));
+    spies.push(clock);
+    const fake = async (input: string | URL | Request) => new Response(JSON.stringify(
+      String(input).includes('/commits?')
+        ? [{ commit: { author: { date: '2026-12-07T10:00:00Z' } } },
+          { commit: { author: { date: '2026-12-09T10:00:00Z' } } }]
+        : { private: false, default_branch: 'main' },
+    ));
+    spies.push(spyOn(globalThis, 'fetch').mockImplementation(fake as typeof fetch));
+    const response = await app.request('/api/microcards/github/commits?owner=octocat&repo=micro-activity&days=3&theme=xml-studio-light');
+    const svg = await response.text();
+    expect(response.headers.get('Cache-Control')).toContain('max-age=900');
+    expect(svg).toContain('data-kind="bar"');
+    expect(svg).toContain('>2</text>');
+  });
+
+  it('shows no data for an empty GitHub repository', async () => {
+    const fake = async (input: string | URL | Request) => String(input).includes('/commits?')
+      ? new Response('{}', { status: 409 })
+      : new Response(JSON.stringify({ private: false, default_branch: 'main' }));
+    spies.push(spyOn(globalThis, 'fetch').mockImplementation(fake as typeof fetch));
+    const response = await app.request('/api/microcards/github/commits?owner=octocat&repo=micro-empty&days=7');
+    expect(await response.text()).toContain('no data');
   });
 });

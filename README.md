@@ -145,6 +145,11 @@ numbers in the URL; they do not claim to measure a live service:
 `points` in the range 0–100. Progress requires `percent` in the same range. Static Microcards
 are cached for a day.
 
+For live GitHub commit activity, use `/api/microcards/github/commits?owner=OWNER&repo=REPO&days=30`.
+It reuses the commit series behind the badge, fills zero-commit UTC days, and refreshes every
+15 minutes. An empty repository or a period above the 1000-commit counting limit displays
+`no data` rather than suggesting a precise total or chart.
+
 ### Themes
 
 | Group         | Themes                                                                                                                               |
