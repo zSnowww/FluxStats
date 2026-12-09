@@ -283,6 +283,10 @@ button:focus-visible,
   max-width: 100%;
   height: auto;
 }
+.preview.badge-preview img {
+  height: 60px;
+  object-fit: contain;
+}
 .preview img:not([src]) {
   display: none;
 }

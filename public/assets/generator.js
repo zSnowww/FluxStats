@@ -130,6 +130,7 @@ function update() {
   const s = readState();
   const badgeMode = s.mode === 'badges';
   const card = badgeMode ? config.badge : cardById(s.card);
+  $('preview').classList.toggle('badge-preview', badgeMode);
   $('theme-gallery').classList.toggle('badge-theme-gallery', badgeMode);
 
   const iconControl = form.querySelector('[data-badge-icon-control]');
