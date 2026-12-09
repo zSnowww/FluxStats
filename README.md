@@ -90,6 +90,25 @@ background, so explicit text colors are preserved. The original `/api/decor/badg
 remains unchanged unless a new badge option is passed; an explicit `style=classic` selects the
 new two-part composition.
 
+Editorial keeps its mint accent slash and ignores `icon`. Badge Studio disables the icon
+selector while Editorial is selected. The icon catalogue consists of local line icons only;
+unrecognized icon names and arbitrary SVG are rejected.
+
+### GitHub repository badges
+
+The first dynamic badges use public GitHub data. Replace `your-host`, `OWNER`, and `REPO`:
+
+```md
+![Stars](https://your-host/api/badges/github/stars?owner=OWNER&repo=REPO&theme=xml-studio-light&style=editorial)
+![Release](https://your-host/api/badges/github/release?owner=OWNER&repo=REPO&theme=xml-studio)
+```
+
+Available metric paths are `stars`, `forks`, `release`, `license`, and `issues`.
+`issues` counts open issues without pull requests via GitHub Search. Public repositories
+work without a token; setting `GITHUB_TOKEN` on the server raises the GitHub API limit.
+Counters refresh every 10 minutes, release and license every hour, and error images after
+one minute. A repository with no published release displays `none` with a one-minute CDN TTL.
+
 ### Themes
 
 | Group         | Themes                                                                                                                               |
