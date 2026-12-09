@@ -51,5 +51,12 @@ export async function queryUser<U>(
   if (!user) {
     return failure(AppError.external('Unexpected GitHub response', { errors: body.errors }));
   }
+  if (body.errors?.length) {
+    // Datos parciales: casi siempre un token que no puede leer algunos repos. Se registra para notarlo.
+    const types = [...new Set(body.errors.map((e) => e.type ?? 'UNKNOWN'))].join(', ');
+    console.warn(
+      `[github] partial response for "${login}" (${body.errors.length} errors: ${types})`,
+    );
+  }
   return success(user);
 }

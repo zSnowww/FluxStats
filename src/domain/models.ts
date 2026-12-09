@@ -1,7 +1,8 @@
 export interface GitHubStats {
   login: string;
   name: string;
-  totalStars: number;
+  /** `null` si GitHub ocultó repos al token: la suma estaría mal. */
+  totalStars: number | null;
   totalCommits: number;
   totalPRs: number;
   totalIssues: number;

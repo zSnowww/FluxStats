@@ -10,15 +10,15 @@ Dynamic SVG cards for your GitHub README. Built with [Hono](https://hono.dev) on
 
 All cards accept the common parameters below, plus their own.
 
-| Card          | Endpoint                    | Own parameters                                                                                                  |
-| ------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Stats         | `/api/github/stats`         | `show_icons` (`true`)                                                                                           |
-| Languages     | `/api/github/languages`     | `langs_count` (1-10, `6`), `hide` (`html,css`), `layout` (`bars` \| `compact`), `palette` (`theme` \| `github`) |
-| Contributions | `/api/github/contributions` | `type`: `calendar` (heatmap) or `activity` (weekly curve + current/longest streak)                              |
-| Streak        | `/api/github/streak`        | — (all-time total, current and longest streak, last 30 days)                                                    |
-| Top repos     | `/api/github/repos`         | `repos_count` (1-10, `5`), `exclude` (`repo-a,repo-b`), `hide_archived` (`false`), `palette`                    |
-| Currently building | `/api/github/building` | `repos_count` (1-10, `5`); public repos ranked by commits in the last 30 days |
-| Profile       | `/api/github/profile`       | `show_icons`, `langs_count`, `hide`, `palette` (stats + languages + streak in one card)                         |
+| Card               | Endpoint                    | Own parameters                                                                                                  |
+| ------------------ | --------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Stats              | `/api/github/stats`         | `show_icons` (`true`)                                                                                           |
+| Languages          | `/api/github/languages`     | `langs_count` (1-10, `6`), `hide` (`html,css`), `layout` (`bars` \| `compact`), `palette` (`theme` \| `github`) |
+| Contributions      | `/api/github/contributions` | `type`: `calendar` (heatmap) or `activity` (weekly curve + current/longest streak)                              |
+| Streak             | `/api/github/streak`        | — (all-time total, current and longest streak, last 30 days)                                                    |
+| Top repos          | `/api/github/repos`         | `repos_count` (1-10, `5`), `exclude` (`repo-a,repo-b`), `hide_archived` (`false`), `palette`                    |
+| Currently building | `/api/github/building`      | `repos_count` (1-10, `5`); public repos ranked by commits in the last 30 days                                   |
+| Profile            | `/api/github/profile`       | `show_icons`, `langs_count`, `hide`, `palette` (stats + languages + streak in one card)                         |
 
 Top repos never lists the profile README repo (`user/user`). The streak card covers the
 user's whole history: it asks GitHub for every contribution year in a single aliased query.
@@ -36,6 +36,12 @@ The card displays the top `repos_count`. **Private & other work** is the period'
 those displayed commits: it includes anonymous private activity, omitted repositories, issues,
 pull requests, reviews and other contribution types. It is not a count of private commits.
 Private and internal repository names are never displayed, even if the token can access them.
+
+**Stats** counts what the token can see, the same as `gh`. With a classic token with `repo` and
+`read:org`, pull requests, issues and _Contributed to_ include private and organization
+repositories; with a public-only token they don't. _Contributions (past year)_ adds GitHub's
+anonymous private count (commits, pull requests, issues and reviews). If GitHub hides
+repositories from the token, _Stars earned_ shows `–` and the rank ignores stars.
 
 ```md
 ![Currently building](https://fluxstats-beta.vercel.app/api/github/building?username=zSnowww&theme=ryoku&accent_color=e2342a)
