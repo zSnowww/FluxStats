@@ -6,6 +6,13 @@ import { TtlCache, cached } from '@/lib/cache';
 const API = 'https://api.github.com';
 const counts = new TtlCache<BadgeMetric>(10 * 60_000);
 const details = new TtlCache<BadgeMetric>(60 * 60_000);
+const ciCache = new TtlCache<BadgeMetric>(2 * 60_000);
+
+export interface DailyCommitActivity {
+  total: number | null;
+  days: Array<{ date: string; count: number }>;
+}
+const commitCache = new TtlCache<DailyCommitActivity>(15 * 60_000);
 
 async function githubGet(path: string): Promise<Result<unknown, AppError>> {
   let response: Response;
@@ -89,4 +96,87 @@ export async function loadGitHubBadgeMetric(
     return result;
   }
   return cached(cache, key, () => load(owner, repo, kind));
+}
+
+export async function loadGitHubCiMetric(
+  owner: string, repo: string, workflow: string,
+): Promise<Result<BadgeMetric, AppError>> {
+  if (!/^[a-zA-Z0-9._-]{1,100}$/.test(workflow) || workflow === '.' || workflow === '..')
+    return failure(AppError.badRequest('Invalid workflow'));
+  const key = `ci:${owner.toLowerCase()}/${repo.toLowerCase()}/${workflow}`;
+  const hit = ciCache.get(key);
+  if (hit) return success(hit);
+  const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+  const repository = await githubGet(base);
+  if (repository.isFailure) return failure(repository.error);
+  const data = repository.value as Record<string, unknown>;
+  if (data?.private !== false) return failure(AppError.notFound('Public repository not found'));
+  if (typeof data.default_branch !== 'string') return failure(AppError.external('Unexpected GitHub response'));
+  const query = new URLSearchParams({ branch: data.default_branch, per_page: '1' });
+  const runs = await githubGet(`${base}/actions/workflows/${encodeURIComponent(workflow)}/runs?${query}`);
+  if (runs.isFailure && runs.error.code === 'NOT_FOUND')
+    return success({ label: 'ci', value: 'unknown', status: 'unknown' });
+  if (runs.isFailure) return failure(runs.error);
+  const list = (runs.value as Record<string, unknown>)?.workflow_runs;
+  if (!Array.isArray(list)) return failure(AppError.external('Unexpected GitHub response'));
+  const run = list[0] as Record<string, unknown> | undefined;
+  let status: NonNullable<BadgeMetric['status']> = 'unknown';
+  let value = 'unknown';
+  if (run) {
+    if (run.status !== 'completed') { status = 'pending'; value = 'pending'; }
+    else if (run.conclusion === 'success') { status = 'success'; value = 'passing'; }
+    else if (run.conclusion === 'failure' || run.conclusion === 'timed_out') {
+      status = 'failure'; value = 'failing';
+    }
+  }
+  const metric: BadgeMetric = { label: 'ci', value, icon: 'check', status };
+  if (status !== 'unknown') ciCache.set(key, metric);
+  return success(metric);
+}
+
+export async function loadGitHubCommitActivity(
+  owner: string, repo: string, days: number,
+): Promise<Result<DailyCommitActivity, AppError>> {
+  if (!Number.isInteger(days) || days < 1 || days > 90)
+    return failure(AppError.badRequest('Days must be between 1 and 90'));
+  const key = `commits:${owner.toLowerCase()}/${repo.toLowerCase()}/${days}`;
+  const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+  return cached(commitCache, key, async () => {
+    const repository = await githubGet(base);
+    if (repository.isFailure) return failure(repository.error);
+    const data = repository.value as Record<string, unknown>;
+    if (data?.private !== false) return failure(AppError.notFound('Public repository not found'));
+    if (typeof data.default_branch !== 'string') return failure(AppError.external('Unexpected GitHub response'));
+
+    const now = new Date(Date.now());
+    const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    const start = today - (days - 1) * 86_400_000;
+    const series: DailyCommitActivity['days'] = Array.from({ length: days }, (_, i) => ({
+      date: new Date(start + i * 86_400_000).toISOString().slice(0, 10), count: 0,
+    }));
+    let total = 0;
+    let overflow = false;
+    for (let page = 1; page <= 11; page++) {
+      const query = new URLSearchParams({
+        sha: data.default_branch,
+        since: new Date(start).toISOString(), until: now.toISOString(),
+        per_page: '100', page: String(page),
+      });
+      const result = await githubGet(`${base}/commits?${query}`);
+      if (result.isFailure) return failure(result.error);
+      if (!Array.isArray(result.value)) return failure(AppError.external('Unexpected GitHub response'));
+      const commits = result.value as Array<{ commit?: { author?: { date?: string } } }>;
+      if (page === 11) { overflow = commits.length > 0; break; }
+      for (const commit of commits) {
+        const date = commit.commit?.author?.date;
+        if (typeof date !== 'string' || Number.isNaN(Date.parse(date)))
+          return failure(AppError.external('Unexpected GitHub response'));
+        const index = Math.floor((Date.parse(date) - start) / 86_400_000);
+        if (index >= 0 && index < days) series[index]!.count++;
+        total++;
+      }
+      if (commits.length < 100) break;
+    }
+    return success({ total: overflow ? null : total, days: series });
+  });
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
-import { loadGitHubBadgeMetric } from '@/github/badge-metrics';
+import { loadGitHubBadgeMetric, loadGitHubCiMetric, loadGitHubCommitActivity } from '@/github/badge-metrics';
 import { app } from '@/app';
 
 const spies: Array<{ mockRestore(): void }> = [];
@@ -67,5 +67,96 @@ describe('GitHub repository badge metrics', () => {
     const ok = await app.request('/api/badges/github/stars?owner=octocat&repo=route-stars&theme=xml-studio-light&style=editorial');
     expect(ok.headers.get('Cache-Control')).toContain('max-age=600');
     expect(await ok.text()).toContain('42');
+  });
+});
+
+describe('GitHub CI and commit activity', () => {
+  it('shows the latest run on the default branch, including a run in progress', async () => {
+    const seen: string[] = [];
+    const fake = async (input: string | URL | Request) => {
+      const url = String(input);
+      seen.push(url);
+      return new Response(JSON.stringify(url.includes('/actions/workflows/')
+        ? { workflow_runs: [{ status: 'in_progress', conclusion: null }] }
+        : { private: false, default_branch: 'main' }), { status: 200 });
+    };
+    spies.push(spyOn(globalThis, 'fetch').mockImplementation(fake as typeof fetch));
+    const result = await loadGitHubCiMetric('octocat', 'ci-pending', 'ci.yml');
+    expect(result.isSuccess && result.value.value).toBe('pending');
+    expect(seen.some((url) => url.includes('branch=main'))).toBe(true);
+  });
+
+  it('returns unknown when a workflow has no runs', async () => {
+    const fake = async (input: string | URL | Request) => new Response(JSON.stringify(
+      String(input).includes('/actions/workflows/') ? { workflow_runs: [] } : { private: false, default_branch: 'main' },
+    ));
+    spies.push(spyOn(globalThis, 'fetch').mockImplementation(fake as typeof fetch));
+    const result = await loadGitHubCiMetric('octocat', 'ci-empty', 'ci.yml');
+    expect(result.isSuccess && result.value.value).toBe('unknown');
+  });
+
+  it('distinguishes a failed run from a successful one', async () => {
+    const fake = async (input: string | URL | Request) => {
+      const url = String(input);
+      const conclusion = url.includes('ci-failed') ? 'failure' : 'success';
+      return new Response(JSON.stringify(url.includes('/actions/workflows/')
+        ? { workflow_runs: [{ status: 'completed', conclusion }] }
+        : { private: false, default_branch: 'main' }));
+    };
+    spies.push(spyOn(globalThis, 'fetch').mockImplementation(fake as typeof fetch));
+    const failed = await loadGitHubCiMetric('octocat', 'ci-failed', 'ci.yml');
+    const passed = await loadGitHubCiMetric('octocat', 'ci-passed', 'ci.yml');
+    expect(failed.isSuccess && failed.value.status).toBe('failure');
+    expect(passed.isSuccess && passed.value.status).toBe('success');
+  });
+
+  it('aggregates commit dates in UTC and includes days with no commits', async () => {
+    const clock = spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-09T12:00:00Z'));
+    spies.push(clock);
+    const fake = async (input: string | URL | Request) => new Response(JSON.stringify(
+      String(input).includes('/commits?')
+        ? [
+          { commit: { author: { date: '2026-12-07T23:50:00Z' } } },
+          { commit: { author: { date: '2026-12-09T01:00:00Z' } } },
+        ]
+        : { private: false, default_branch: 'main' },
+    ));
+    spies.push(spyOn(globalThis, 'fetch').mockImplementation(fake as typeof fetch));
+    const result = await loadGitHubCommitActivity('octocat', 'commit-window', 3);
+    expect(result.isSuccess && result.value.total).toBe(2);
+    expect(result.isSuccess && result.value.days.map((day) => day.count)).toEqual([1, 0, 1]);
+  });
+
+  it('reports a bounded commit total as unavailable when more than 1000 match', async () => {
+    const clock = spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-09T12:00:00Z'));
+    spies.push(clock);
+    const commit = { commit: { author: { date: '2026-12-09T01:00:00Z' } } };
+    const fake = async (input: string | URL | Request) => new Response(JSON.stringify(
+      String(input).includes('/commits?') ? Array.from({ length: 100 }, () => commit)
+        : { private: false, default_branch: 'main' },
+    ));
+    spies.push(spyOn(globalThis, 'fetch').mockImplementation(fake as typeof fetch));
+    const result = await loadGitHubCommitActivity('octocat', 'commit-overflow', 1);
+    expect(result.isSuccess && result.value.total).toBeNull();
+    expect(result.isSuccess && result.value.days[0]?.count).toBe(1000);
+  });
+
+  it('serves CI and commit badges with their own refresh windows', async () => {
+    const fake = async (input: string | URL | Request) => {
+      const url = String(input);
+      const body = url.includes('/actions/workflows/')
+        ? { workflow_runs: [{ status: 'completed', conclusion: 'success' }] }
+        : url.includes('/commits?')
+          ? [{ commit: { author: { date: new Date().toISOString() } } }]
+          : { private: false, default_branch: 'main' };
+      return new Response(JSON.stringify(body));
+    };
+    spies.push(spyOn(globalThis, 'fetch').mockImplementation(fake as typeof fetch));
+    const ci = await app.request('/api/badges/github/ci?owner=octocat&repo=route-ci&workflow=ci.yml');
+    expect(ci.headers.get('Cache-Control')).toContain('max-age=120');
+    expect(await ci.text()).toContain('passing');
+    const commits = await app.request('/api/badges/github/commits?owner=octocat&repo=route-commits&days=7');
+    expect(commits.headers.get('Cache-Control')).toContain('max-age=900');
+    expect(await commits.text()).toContain('>1</text>');
   });
 });

@@ -109,6 +109,18 @@ work without a token; setting `GITHUB_TOKEN` on the server raises the GitHub API
 Counters refresh every 10 minutes, release and license every hour, and error images after
 one minute. A repository with no published release displays `none` with a one-minute CDN TTL.
 
+CI and activity badges use the same endpoint family:
+
+```md
+![CI](https://your-host/api/badges/github/ci?owner=OWNER&repo=REPO&workflow=ci.yml&theme=xml-studio)
+![Commits](https://your-host/api/badges/github/commits?owner=OWNER&repo=REPO&days=30&theme=xml-studio-light)
+```
+
+`ci` reads the latest run of the specified workflow on the repository's default branch;
+it shows `passing`, `failing`, `pending`, or `unknown`, with a two-minute refresh for known
+states. `commits` counts commits in 1–90 UTC calendar days, including today. It refreshes
+every 15 minutes; if more than 1000 commits match, it displays `1000+` instead of an exact total.
+
 ### Themes
 
 | Group         | Themes                                                                                                                               |
