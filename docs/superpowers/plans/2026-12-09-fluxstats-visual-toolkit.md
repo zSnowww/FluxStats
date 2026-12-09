@@ -20,17 +20,17 @@
 
 ## Review Focus
 
-- Texto con `&`, `<`, comillas, CJK y emoji: SVG válido, sin inyección ni recorte visible (Tarea 2).
-- Radios y alturas extremos: dimensiones válidas y contenido centrado (Tarea 2).
-- Colores personalizados con contraste insuficiente: comportamiento explícito y comprobado (Tarea 3).
-- Repositorio inexistente, API limitada y release ausente: badge de estado útil y caché corta (Tarea 6).
+- Texto con `&`, `<`, comillas, CJK y emoji: SVG válido, sin inyección ni recorte visible (Task 2).
+- Radios y alturas extremos: dimensiones válidas y contenido centrado (Task 2).
+- Colores personalizados con contraste insuficiente: comportamiento explícito y comprobado (Task 3).
+- Repositorio inexistente, API limitada y release ausente: badge de estado útil y caché corta (Task 6).
 - Datos de CI/commits faltantes: mostrar `unknown` o `no data`, nunca inventar éxito ni actividad (Tareas 7 y 9).
 
 ---
 
 ## Fase 1 — Núcleo público de badges
 
-### Tarea 1: Contrato de consulta y compatibilidad
+### Task 1: Contrato de consulta y compatibilidad
 
 **Files:** Modify `src/domain/StatsSchema.ts`, `src/routes/decor.ts`; create `src/routes/badges.ts`; modify `src/app.ts`; test `tests/unit/schema.test.ts`, `tests/unit/decor.test.ts`.
 
@@ -42,7 +42,7 @@
 - [ ] Ejecutar las mismas pruebas y `bun run typecheck`; confirmar éxito.
 - [ ] Commit: `feat: define badge customization API`.
 
-### Tarea 2: Seis composiciones SVG
+### Task 2: Seis composiciones SVG
 
 **Files:** Create `src/cards/badge.ts`; modify `src/cards/decor.ts`, `src/cards/icons.ts`, `src/routes/decor.ts`, `src/routes/badges.ts`; test `tests/unit/badge.test.ts`.
 
@@ -54,7 +54,7 @@
 - [ ] Ejecutar pruebas, `bun run typecheck` y `bun run preview`; revisar muestras oscuras y claras, números extremos y texto largo.
 - [ ] Commit: `feat: render six badge styles`.
 
-### Tarea 3: Preset XML Studio, contraste y documentación estática
+### Task 3: Preset XML Studio, contraste y documentación estática
 
 **Files:** Modify `src/themes/index.ts`, `README.md`; test `tests/unit/themes.test.ts`, `tests/unit/badge.test.ts`.
 
@@ -68,7 +68,7 @@
 
 ## Fase 2 — Badge Studio
 
-### Tarea 4: Formulario y estado independiente de username
+### Task 4: Formulario y estado independiente de username
 
 **Files:** Modify `src/pages/generator.tsx`, `public/assets/generator.js`, `public/assets/generator.css`; test `tests/unit/generator.test.ts`.
 
@@ -80,7 +80,7 @@
 - [ ] Ejecutar `bun test tests/unit/generator.test.ts`, `bun run typecheck` y prueba manual en `bun run dev`: cambiar controles, copiar Markdown, recargar enlace, navegar con teclado y revisar móvil.
 - [ ] Commit: `feat: add badge studio`.
 
-### Tarea 5: Galería y catálogo de iconos
+### Task 5: Galería y catálogo de iconos
 
 **Files:** Modify `src/pages/generator.tsx`, `public/assets/generator.js`, `public/assets/generator.css`, `src/cards/icons.ts`; test `tests/unit/generator.test.ts`, `tests/unit/badge.test.ts`.
 
@@ -94,7 +94,7 @@
 
 ## Fase 3 — Métricas dinámicas
 
-### Tarea 6: Adaptador GitHub básico
+### Task 6: Adaptador GitHub básico
 
 **Files:** Create `src/github/badge-metrics.ts`, `src/domain/BadgeMetric.ts`; modify `src/routes/badges.ts`, `src/domain/StatsSchema.ts`, `README.md`; test `tests/unit/badge-metrics.test.ts`, `tests/unit/route.test.ts`.
 
@@ -106,7 +106,7 @@
 - [ ] Ejecutar pruebas, `bun run typecheck` y requests locales con mocks; comprobar `Cache-Control` por métrica.
 - [ ] Commit: `feat: add GitHub repository badges`.
 
-### Tarea 7: CI y actividad de commits
+### Task 7: CI y actividad de commits
 
 **Files:** Modify `src/github/badge-metrics.ts`, `src/routes/badges.ts`, `src/domain/StatsSchema.ts`, `README.md`; test `tests/unit/badge-metrics.test.ts`.
 
@@ -118,7 +118,7 @@
 - [ ] Ejecutar pruebas, typecheck y revisar README con ejemplos que indiquen workflow y período.
 - [ ] Commit: `feat: add CI and commit badges`.
 
-### Tarea 8: Descargas npm
+### Task 8: Descargas npm
 
 **Files:** Create `src/npm/downloads.ts`; modify `src/routes/badges.ts`, `src/domain/StatsSchema.ts`, `README.md`; test `tests/unit/npm-downloads.test.ts`.
 
@@ -132,7 +132,7 @@
 
 ## Fase 4 — Flux Microcards
 
-### Tarea 9: Renderer compacto y series de datos
+### Task 9: Renderer compacto y series de datos
 
 **Files:** Create `src/cards/microcard.ts`, `src/domain/MicrocardSchema.ts`, `src/routes/microcards.ts`; modify `src/app.ts`, `README.md`; test `tests/unit/microcards.test.ts`.
 
@@ -144,11 +144,11 @@
 - [ ] Ejecutar pruebas, typecheck y revisar SVG a 1×/2× en temas XML y claro.
 - [ ] Commit: `feat: add static microcards`.
 
-### Tarea 10: Microcards alimentadas por métricas
+### Task 10: Microcards alimentadas por métricas
 
 **Files:** Modify `src/routes/microcards.ts`, `src/github/badge-metrics.ts`, `README.md`; test `tests/unit/microcards.test.ts`.
 
-**Interfaces:** Primera fuente real: `/api/microcards/github/commits?owner=...&repo=...&days=30`, con serie diaria y total. Usa el mismo contrato de ventana/caché que la Tarea 7; si faltan datos, muestra `no data`.
+**Interfaces:** Primera fuente real: `/api/microcards/github/commits?owner=...&repo=...&days=30`, con serie diaria y total. Usa el mismo contrato de ventana/caché que la Task 7; si faltan datos, muestra `no data`.
 
 - [ ] Escribir prueba fallida de agregación diaria UTC, días sin commits, ausencia de datos y errores de GitHub.
 - [ ] Ejecutar prueba y confirmar fallo.
