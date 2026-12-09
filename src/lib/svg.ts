@@ -6,9 +6,16 @@ const ESCAPES: Record<string, string> = {
   "'": '&#39;',
 };
 
-/** Escapa texto que viene de fuera (nombres de usuario, títulos de canciones...). */
-export const esc = (value: string | number): string =>
-  String(value).replace(/[&<>"']/g, (ch) => ESCAPES[ch] ?? ch);
+/** Escapa texto externo y sustituye codepoints prohibidos por XML 1.0. */
+export const esc = (value: string | number): string => {
+  let safe = '';
+  for (const character of String(value)) {
+    const point = character.codePointAt(0)!;
+    safe += (point < 0x20 && point !== 9 && point !== 10 && point !== 13)
+      || (point >= 0xD800 && point <= 0xDFFF) ? '\uFFFD' : character;
+  }
+  return safe.replace(/[&<>"']/g, (ch) => ESCAPES[ch] ?? ch);
+};
 
 /** 1234 -> "1.2k", 1_500_000 -> "1.5M" */
 export function compactNumber(n: number): string {

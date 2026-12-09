@@ -173,8 +173,10 @@ export async function loadGitHubCommitActivity(
         if (typeof date !== 'string' || Number.isNaN(Date.parse(date)))
           return failure(AppError.external('Unexpected GitHub response'));
         const index = Math.floor((Date.parse(date) - start) / 86_400_000);
-        if (index >= 0 && index < days) series[index]!.count++;
-        total++;
+        if (index >= 0 && index < days) {
+          series[index]!.count++;
+          total++;
+        }
       }
       if (commits.length < 100) break;
     }

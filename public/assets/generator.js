@@ -95,6 +95,8 @@ function cardParams(s, overrides = {}) {
 const cardUrl = (s, overrides) =>
   `${location.origin}${s.mode === 'badges' ? config.badge.path : cardById(s.card).path}?${cardParams(s, overrides)}`;
 
+const markdownAlt = (value) => value.replace(/[\r\n]+/g, ' ').replace(/([\\\[\]])/g, '\\$1');
+
 function setStatus(text) {
   $('status').textContent = text;
   $('preview').classList.toggle('has-status', Boolean(text));
@@ -166,7 +168,7 @@ function update() {
     setStatus('Loading…');
     img.src = url;
   }
-  $('markdown').textContent = `![${badgeMode ? s.label : card.alt}](${url})`;
+  $('markdown').textContent = `![${markdownAlt(badgeMode ? s.label : card.alt)}](${url})`;
   $('html').textContent = `<img src="${url}" alt="${card.alt}" />`;
   updateGallery(s);
   updateStyleGallery(s);

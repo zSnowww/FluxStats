@@ -41,11 +41,11 @@ microcards.get('/github/commits', async (c) => {
   if (result.isFailure) return error(result.error.message);
   const activity = result.value;
   const max = Math.max(...activity.days.map((day) => day.count), 0);
-  const noData = activity.total === null || activity.total === 0;
+  const noData = activity.total === 0;
   const points = noData ? [] : activity.days.map((day) => max ? day.count / max * 100 : 0);
   return svg(renderMicrocard({
     theme: resolveTheme(q.theme, q), label: 'ACTIVITY',
-    value: noData ? 'no data' : String(activity.total),
+    value: noData ? 'no data' : activity.total === null ? '1000+' : String(activity.total),
     kind: 'bar', points,
   }), 900);
 });

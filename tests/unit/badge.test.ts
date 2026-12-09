@@ -35,6 +35,11 @@ describe('badge compositions', () => {
     expect(width).toBeGreaterThan(140);
   });
 
+  it('draws a selected icon in terminal composition', async () => {
+    const output = await svg('/api/badges/static?label=Build&value=Passing&style=terminal&icon=star');
+    expect(output).toContain('data-icon="star"');
+  });
+
   it('uses custom dimensions and escapes text', async () => {
     const output = await svg('/api/badges/static?label=%3C%26%E9%9B%AA&value=%22%3E&height=40&radius=8&padding=20');
     expect(output).toContain('height="40"');
@@ -60,6 +65,18 @@ describe('badge compositions', () => {
   it('preserves explicit text color when the badge is transparent', async () => {
     const output = await svg('/api/badges/static?label=Build&value=Passing&theme=xml-studio&style=minimal&transparent=true&value_color=ffffff');
     expect(output).toContain('fill="#ffffff" font-size="12" font-weight="600">Passing</text>');
+  });
+
+  it('rejects alpha hex overrides that bypass contrast checks', async () => {
+    for (const color of ['value_color', 'bg_color']) {
+      const output = await svg(`/api/badges/static?label=Build&value=Passing&style=classic&${color}=00000000`);
+      expect(output).toContain('Could not render card');
+    }
+  });
+
+  it('does not emit XML control characters from public text', async () => {
+    const output = await svg('/api/badges/static?label=Build%00&value=Passing');
+    expect(output).not.toContain('\u0000');
   });
 
   it('renders editorial with its accent slash and stacked text', async () => {

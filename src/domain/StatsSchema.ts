@@ -19,6 +19,11 @@ const hexColor = z
   .regex(/^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/, 'Must be a valid hex color')
   .transform((v) => (v.startsWith('#') ? v : `#${v}`));
 
+const opaqueHexColor = z
+  .string()
+  .regex(/^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/, 'Must be an opaque hex color')
+  .transform((v) => (v.startsWith('#') ? v : `#${v}`));
+
 export const ThemeNameSchema = z
   .enum(THEME_NAMES, { error: 'Unknown theme' })
   .default(DEFAULT_THEME);
@@ -121,6 +126,11 @@ export const TerminalQuerySchema = CardOptionsSchema.extend({
 });
 
 export const BadgeQuerySchema = CardOptionsSchema.extend({
+  bg_color: opaqueHexColor.optional(),
+  title_color: opaqueHexColor.optional(),
+  text_color: opaqueHexColor.optional(),
+  accent_color: opaqueHexColor.optional(),
+  border_color: opaqueHexColor.optional(),
   label: shortText(30),
   value: shortText(40).optional(),
   icon: z.enum(ICON_NAMES).optional(),
@@ -133,9 +143,9 @@ export const BadgeQuerySchema = CardOptionsSchema.extend({
   separator: queryBoolean(true),
   uppercase: queryBoolean(true),
   transparent: queryBoolean(false),
-  icon_color: hexColor.optional(),
-  label_color: hexColor.optional(),
-  value_color: hexColor.optional(),
+  icon_color: opaqueHexColor.optional(),
+  label_color: opaqueHexColor.optional(),
+  value_color: opaqueHexColor.optional(),
 }).refine((q) => q.radius <= q.height / 2, {
   path: ['radius'],
   message: 'Radius must be at most half the height',

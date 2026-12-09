@@ -114,9 +114,10 @@ export function renderBadge(o: BadgeRenderOptions): string {
   const valueBackground = o.style === 'classic' && o.value && !o.transparent ? t.accent : t.background;
   const valueColor = readable(o.valueColor ?? (valueBackground === t.accent ? t.background : t.title), valueBackground, valueBackground === t.accent ? t.background : t.title, o.transparent);
   const iconColor = o.iconColor ?? t.accent;
-  const icon = activeIcon
-    ? `<g data-icon="${activeIcon}" class="icon" transform="translate(${pad}, ${height / 2 - 7}) scale(.875)" style="stroke:${iconColor};color:${iconColor}">${icons[activeIcon]}</g>`
+  const drawIcon = (x: number) => activeIcon
+    ? `<g data-icon="${activeIcon}" class="icon" transform="translate(${x}, ${height / 2 - 7}) scale(.875)" style="stroke:${iconColor};color:${iconColor}">${icons[activeIcon]}</g>`
     : '';
+  const icon = drawIcon(pad);
   const labelX = pad + iconW;
   const valueX = leftW + separatorW + pad;
   const labelText = `<text class="mono" x="${labelX}" y="${y}" fill="${labelColor}" font-size="${fontSize}" font-weight="${o.fontWeight}">${esc(label)}</text>`;
@@ -144,6 +145,7 @@ export function renderBadge(o: BadgeRenderOptions): string {
       break;
     case 'terminal':
       body = `${base}<text class="mono" x="${pad}" y="${y}" fill="${t.accent}" font-size="${fontSize}">›</text>
+        ${drawIcon(pad + fontSize)}
         <text class="mono" x="${labelX + fontSize}" y="${y}" fill="${labelColor}" font-size="${fontSize}">${esc(label.toLowerCase())}:</text>
         ${o.value ? `<text class="mono" x="${valueX + fontSize}" y="${y}" fill="${valueColor}" font-size="${fontSize}">${esc(o.value.toLowerCase())}</text>` : ''}`;
       break;

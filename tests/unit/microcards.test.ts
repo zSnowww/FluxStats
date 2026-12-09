@@ -54,4 +54,20 @@ describe('Flux Microcards', () => {
     const response = await app.request('/api/microcards/github/commits?owner=octocat&repo=micro-empty&days=7');
     expect(await response.text()).toContain('no data');
   });
+
+  it('keeps the activity chart visible when the count exceeds 1000', async () => {
+    const clock = spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-09T12:00:00Z'));
+    spies.push(clock);
+    const commit = { commit: { author: { date: '2026-12-09T01:00:00Z' } } };
+    const fake = async (input: string | URL | Request) => new Response(JSON.stringify(
+      String(input).includes('/commits?') ? Array.from({ length: 100 }, () => commit)
+        : { private: false, default_branch: 'main' },
+    ));
+    spies.push(spyOn(globalThis, 'fetch').mockImplementation(fake as typeof fetch));
+    const response = await app.request('/api/microcards/github/commits?owner=octocat&repo=micro-overflow&days=1');
+    const output = await response.text();
+    expect(output).toContain('data-kind="bar"');
+    expect(output).toContain('1000+');
+    expect(output).not.toContain('no data');
+  });
 });

@@ -127,6 +127,23 @@ describe('GitHub CI and commit activity', () => {
     expect(result.isSuccess && result.value.days.map((day) => day.count)).toEqual([1, 0, 1]);
   });
 
+  it('keeps the total equal to the visible daily series when author dates are outside the query window', async () => {
+    const clock = spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-09T12:00:00Z'));
+    spies.push(clock);
+    const fake = async (input: string | URL | Request) => new Response(JSON.stringify(
+      String(input).includes('/commits?')
+        ? [
+          { commit: { author: { date: '2026-12-08T10:00:00Z' } } },
+          { commit: { author: { date: '2026-12-01T10:00:00Z' } } },
+        ]
+        : { private: false, default_branch: 'main' },
+    ));
+    spies.push(spyOn(globalThis, 'fetch').mockImplementation(fake as typeof fetch));
+    const result = await loadGitHubCommitActivity('octocat', 'commit-author-outside', 3);
+    expect(result.isSuccess && result.value.days.reduce((sum, day) => sum + day.count, 0)).toBe(1);
+    expect(result.isSuccess && result.value.total).toBe(1);
+  });
+
   it('reports a bounded commit total as unavailable when more than 1000 match', async () => {
     const clock = spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-09T12:00:00Z'));
     spies.push(clock);
