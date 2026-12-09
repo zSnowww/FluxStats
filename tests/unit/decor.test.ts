@@ -64,6 +64,14 @@ describe('badge and divider', () => {
 });
 
 describe('decor routes', () => {
+  it('offers the static badge route while retaining the old URL', async () => {
+    const modern = await app.request('/api/badges/static?label=Build&value=Passing&style=outline');
+    expect(modern.headers.get('content-type')).toContain('image/svg+xml');
+    expect(await modern.text()).toContain('Passing');
+    const old = await app.request('/api/decor/badge?label=Build&value=Passing');
+    expect(await old.text()).toContain('>BUILD<');
+  });
+
   it('serve SVG and validate input', async () => {
     const ok = await app.request('/api/decor/badge?label=Web&value=zsnow.dev&icon=globe');
     expect(ok.headers.get('content-type')).toContain('image/svg+xml');

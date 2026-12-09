@@ -124,6 +124,21 @@ export const BadgeQuerySchema = CardOptionsSchema.extend({
   label: shortText(30),
   value: shortText(40).optional(),
   icon: z.enum(ICON_NAMES).optional(),
+  style: z.enum(['classic', 'outline', 'terminal', 'soft', 'minimal', 'editorial']).optional(),
+  radius: z.coerce.number().int().min(0).max(32).default(6),
+  height: z.coerce.number().int().min(20).max(64).default(30),
+  padding: z.coerce.number().int().min(4).max(32).default(11),
+  font_size: z.coerce.number().int().min(9).max(24).default(12),
+  font_weight: z.coerce.number().int().refine((v) => [400, 500, 600, 700].includes(v)).default(600),
+  separator: queryBoolean(true),
+  uppercase: queryBoolean(true),
+  transparent: queryBoolean(false),
+  icon_color: hexColor.optional(),
+  label_color: hexColor.optional(),
+  value_color: hexColor.optional(),
+}).refine((q) => q.radius <= q.height / 2, {
+  path: ['radius'],
+  message: 'Radius must be at most half the height',
 });
 
 export const DividerQuerySchema = CardOptionsSchema.extend({

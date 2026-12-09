@@ -50,7 +50,7 @@ decor.get('/terminal', (c) =>
   ),
 );
 
-decor.get('/badge', (c) =>
+export const serveBadge = (c: Context) =>
   serveDecor(c, BadgeQuerySchema, (q, theme) =>
     renderBadge({
       theme,
@@ -60,8 +60,9 @@ decor.get('/badge', (c) =>
       hideBorder: q.hide_border,
       animate: false,
     }),
-  ),
-);
+  );
+
+decor.get('/badge', serveBadge);
 
 decor.get('/divider', (c) =>
   serveDecor(c, DividerQuerySchema, (q, theme) =>

@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { logger } from 'hono/logger';
 import { github } from '@/routes/github';
 import { decor } from '@/routes/decor';
+import { badges } from '@/routes/badges';
 import { spotify } from '@/routes/spotify';
 import { renderGeneratorPage } from '@/pages/generator';
 import { renderErrorCard } from '@/cards/error';
@@ -32,6 +33,7 @@ app.get('/', (c) => c.html(renderGeneratorPage()));
 app.get('/health', (c) => c.json({ ok: true }));
 app.route('/api/github', github);
 app.route('/api/decor', decor);
+app.route('/api/badges', badges);
 app.route('/api/spotify', spotify);
 
 export default app;
