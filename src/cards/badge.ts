@@ -103,7 +103,7 @@ export function renderBadge(o: BadgeRenderOptions): string {
   const separatorW = o.value && o.separator ? 1 : 0;
   const leftW = pad + iconW + labelW + pad;
   const width = Math.ceil(o.style === 'editorial'
-    ? pad * 2 + Math.max(labelW + iconW, valueW + 10, 24)
+    ? pad * 2 + Math.max(labelW + iconW, valueW + (o.icon ? iconW : 10), 24)
     : o.style === 'terminal'
       ? leftW + fontSize + (o.value ? separatorW + pad + valueW + pad + fontSize : 0)
       : leftW + (o.value ? separatorW + pad + valueW + pad : 0));
@@ -157,9 +157,9 @@ export function renderBadge(o: BadgeRenderOptions): string {
     case 'editorial': {
       const small = Math.min(9, Math.max(6, height * .23));
       const lower = Math.min(fontSize, height * .38);
-      body = `${base}<path d="M${pad} ${height - 5}l6 -${Math.min(10, height / 3)}" stroke="${t.accent}" stroke-width="2"/>
+      body = `${base}${o.icon ? '' : `<path d="M${pad} ${height - 5}l6 -${Math.min(10, height / 3)}" stroke="${t.accent}" stroke-width="2"/>`}
         <text class="mono" x="${pad + iconW}" y="${Math.max(8, height * .37)}" fill="${labelColor}" font-size="${small}">${esc(label)}</text>
-        ${o.value ? `<text class="mono" x="${pad + 10}" y="${height - 5}" fill="${valueColor}" font-size="${lower}" font-weight="${o.fontWeight}">${esc(o.value)}</text>` : ''}${icon}`;
+        ${o.value ? `<text class="mono" x="${pad + (o.icon ? iconW : 10)}" y="${height - 5}" fill="${valueColor}" font-size="${lower}" font-weight="${o.fontWeight}">${esc(o.value)}</text>` : ''}${icon}`;
       break;
     }
   }

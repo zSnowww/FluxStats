@@ -66,4 +66,14 @@ describe('badge compositions', () => {
     const output = await svg('/api/badges/static?label=BUILD&value=Passing&theme=xml-studio&style=editorial&height=40');
     expect(output).toMatch(/<text class="mono" x="21" y="35"[^>]*>Passing<\/text>/);
   });
+
+  it('keeps an editorial icon in its own gutter, clear of the value', async () => {
+    const output = await svg('/api/badges/static?label=CI&value=Passing&theme=xml-studio&style=editorial&icon=link');
+    const iconWidth = 20;
+    const valueX = Number(output.match(/<text class="mono" x="([\d.]+)" y="25"[^>]*>Passing<\/text>/)?.[1]);
+    const width = Number(output.match(/<svg[^>]+width="(\d+)"/)?.[1]);
+    expect(valueX).toBeGreaterThanOrEqual(11 + iconWidth);
+    expect(width - valueX).toBeGreaterThanOrEqual(50);
+    expect(output).not.toContain('<path d="M11 25l6 -10"');
+  });
 });
