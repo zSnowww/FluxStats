@@ -29,15 +29,37 @@ describe('GitHub responses with inaccessible repos', () => {
     process.env.GITHUB_TOKEN = token;
   });
 
-  it('stats ignore null repository nodes', async () => {
+  it('stars are unknown, not zero, when GitHub hides repositories', async () => {
     const spy = mockGraphQL(statsUser);
     const result = await fetchGitHubStats(`null-nodes-${Date.now()}`);
     spy.mockRestore();
     expect(result.isSuccess).toBe(true);
     if (result.isSuccess) {
-      expect(result.value.totalStars).toBe(5);
+      expect(result.value.totalStars).toBeNull();
       expect(result.value.name).toBe('octocat');
+      expect(result.value.totalPRs).toBe(1);
     }
+  });
+
+  it('stars are summed when every repository is visible', async () => {
+    const spy = mockGraphQL({
+      ...statsUser,
+      repositories: {
+        nodes: [{ stargazers: { totalCount: 5 } }, { stargazers: { totalCount: 7 } }],
+      },
+    });
+    const result = await fetchGitHubStats(`all-visible-${Date.now()}`);
+    spy.mockRestore();
+    expect(result.isSuccess && result.value.totalStars).toBe(12);
+  });
+
+  it('the card shows a dash for unknown stars', async () => {
+    const spy = mockGraphQL(statsUser);
+    const res = await app.request(`/api/github/stats?username=dash-${Date.now()}`);
+    spy.mockRestore();
+    const svg = await res.text();
+    expect(svg).toMatch(/Stars earned<\/text>\s*<text class="value"[^>]*>–<\/text>/);
+    expect(svg).toContain('Contributions (past year)');
   });
 
   it('an unexpected error becomes an SVG error card, not a 500', async () => {

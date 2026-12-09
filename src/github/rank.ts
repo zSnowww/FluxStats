@@ -4,7 +4,8 @@ interface RankInput {
   commits: number;
   prs: number;
   issues: number;
-  stars: number;
+  /** `null` si se desconoce: el rango se calcula con las demás métricas. */
+  stars: number | null;
   followers: number;
 }
 
@@ -34,12 +35,17 @@ const exponentialCdf = (x: number) => 1 - 2 ** -x;
 const logNormalCdf = (x: number) => x / (1 + x);
 
 export function calculateRank(input: RankInput): Rank {
-  const total = Object.values(WEIGHTS).reduce((acc, w) => acc + w.weight, 0);
+  const starsKnown = input.stars !== null;
+  const total =
+    Object.values(WEIGHTS).reduce((acc, w) => acc + w.weight, 0) -
+    (starsKnown ? 0 : WEIGHTS.stars.weight);
   const score =
     WEIGHTS.commits.weight * exponentialCdf(input.commits / WEIGHTS.commits.median) +
     WEIGHTS.prs.weight * exponentialCdf(input.prs / WEIGHTS.prs.median) +
     WEIGHTS.issues.weight * exponentialCdf(input.issues / WEIGHTS.issues.median) +
-    WEIGHTS.stars.weight * logNormalCdf(input.stars / WEIGHTS.stars.median) +
+    (starsKnown
+      ? WEIGHTS.stars.weight * logNormalCdf((input.stars ?? 0) / WEIGHTS.stars.median)
+      : 0) +
     WEIGHTS.followers.weight * logNormalCdf(input.followers / WEIGHTS.followers.median);
 
   const percentile = (1 - score / total) * 100;
