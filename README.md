@@ -94,6 +94,12 @@ Editorial keeps its mint accent slash and ignores `icon`. Badge Studio disables 
 selector while Editorial is selected. The icon catalogue consists of local line icons only;
 unrecognized icon names and arbitrary SVG are rejected.
 
+In Badge Studio, select **GitHub repo** as the badge data source to configure a public
+repository badge. Choose a metric, enter the owner and repository, and copy the generated
+Markdown. CI also needs a workflow filename; commits can use a 1–90 day window. The main
+preview loads live data. Style and theme galleries use illustrative values so browsing
+variants does not make repeated GitHub API requests.
+
 ### GitHub repository badges
 
 The first dynamic badges use public GitHub data. Replace `your-host`, `OWNER`, and `REPO`:
@@ -147,8 +153,8 @@ are cached for a day.
 
 For live GitHub commit activity, use `/api/microcards/github/commits?owner=OWNER&repo=REPO&days=30`.
 It reuses the commit series behind the badge, fills zero-commit UTC days, and refreshes every
-15 minutes. An empty repository or a period above the 1000-commit counting limit displays
-`no data` rather than suggesting a precise total or chart.
+15 minutes. An empty repository displays `no data`; above the 1000-commit counting limit,
+the card shows `1000+` alongside the chart from the first 1000 commits.
 
 ### Themes
 

@@ -15,6 +15,20 @@ describe('generator page', () => {
     expect(config.badge.params).not.toContain('username');
   });
 
+  it('offers repository badges with the existing GitHub metric routes', async () => {
+    const html = await (await app.request('/')).text();
+    for (const name of ['source', 'metric', 'owner', 'repo', 'workflow', 'days']) {
+      expect(html).toContain(`name="${name}"`);
+    }
+    for (const metric of ['stars', 'forks', 'release', 'license', 'issues', 'ci', 'commits']) {
+      expect(html).toContain(`<option value="${metric}"`);
+    }
+    const json = html.match(/<script type="application\/json" id="config">(.*?)<\/script>/s)?.[1];
+    const config = JSON.parse(json ?? 'null');
+    expect(config.badge.github.path).toBe('/api/badges/github');
+    expect(config.badge.github.metrics).toEqual(['stars', 'forks', 'release', 'license', 'issues', 'ci', 'commits']);
+  });
+
   it('renders six selectable badge style previews and an allowlisted icon catalogue', async () => {
     const html = await (await app.request('/')).text();
     for (const style of ['classic', 'outline', 'terminal', 'soft', 'minimal', 'editorial']) {

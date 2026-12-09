@@ -1,6 +1,8 @@
 import { DEFAULT_THEME, THEME_GROUPS, themes, type ThemeName } from '@/themes';
 import { ICON_NAMES } from '@/cards/icons';
 
+const GITHUB_BADGE_METRICS = ['stars', 'forks', 'release', 'license', 'issues', 'ci', 'commits'] as const;
+
 /**
  * Definición de cada card para el generador. El cliente recibe esto como JSON,
  * así la página y las rutas no se desincronizan.
@@ -92,6 +94,7 @@ const config = {
   cards: GENERATOR_CARDS,
   badge: {
     path: '/api/badges/static',
+    github: { path: '/api/badges/github', metrics: GITHUB_BADGE_METRICS },
     alt: 'Custom badge',
     params: ['label', 'value', 'style', 'icon', 'radius', 'height', 'padding', 'font_size', 'font_weight', 'separator', 'uppercase', 'transparent', 'icon_color', 'label_color', 'value_color'],
     defaults: { label: 'BUILD', value: 'Passing', style: 'outline', icon: 'dot', radius: '6', height: '30', padding: '11', font_size: '12', font_weight: '600', separator: 'true', uppercase: 'true', transparent: 'false' },
@@ -171,9 +174,28 @@ export const GeneratorPage = () => (
 
           <fieldset class="field badge-controls" data-mode="badges" hidden>
             <legend>Badge content</legend>
+            <div class="badge-source">
+              <span class="field-label">Data source</span>
+              <div class="segmented" role="group" aria-label="Badge data source">
+                <label><input type="radio" name="source" value="static" checked /><span>Static</span></label>
+                <label><input type="radio" name="source" value="github" /><span>GitHub repo</span></label>
+              </div>
+            </div>
+            <div class="options-grid badge-repository" data-badge-source="github" hidden>
+              <label class="wide">Metric
+                <select name="metric">
+                  {GITHUB_BADGE_METRICS.map((metric) => <option value={metric}>{metric}</option>)}
+                </select>
+              </label>
+              <label>Owner<input name="owner" value="zSnowww" autocomplete="off" spellcheck={false} /></label>
+              <label>Repository<input name="repo" value="FluxStats" autocomplete="off" spellcheck={false} /></label>
+              <label class="wide" data-github-metric="ci" hidden>Workflow file<input name="workflow" value="ci.yml" placeholder="ci.yml" spellcheck={false} /></label>
+              <label class="wide" data-github-metric="commits" hidden>Last days<input type="number" name="days" min="1" max="90" value="30" /></label>
+              <p class="hint wide">The main preview uses live public repository data.</p>
+            </div>
             <div class="options-grid">
-              <label>Label<input name="label" value="BUILD" maxlength={30} /></label>
-              <label>Value<input name="value" value="Passing" maxlength={40} /></label>
+              <label>Label<input name="label" value="BUILD" maxlength={30} /><span class="hint" data-github-label-hint hidden>Optional. Leave blank to use the metric name.</span></label>
+              <label data-static-badge-value>Value<input name="value" value="Passing" maxlength={40} /></label>
               <label>Style
                 <select name="style">
                   {['classic', 'outline', 'terminal', 'soft', 'minimal', 'editorial'].map((style) => (
@@ -317,7 +339,7 @@ export const GeneratorPage = () => (
 
       <section class="wrap gallery-wrap badge-style-wrap" id="badge-style-gallery" data-mode="badges" aria-labelledby="badge-style-title" hidden>
         <h2 id="badge-style-title">Badge styles</h2>
-        <p class="hint">Compare each composition with your current text and theme.</p>
+        <p class="hint">Compare each composition with your current text and theme. Repository samples use an illustrative value.</p>
         <div class="badge-style-gallery">
           {['classic', 'outline', 'terminal', 'soft', 'minimal', 'editorial'].map((style) => (
             <button type="button" class="badge-style-tile" data-badge-style={style} aria-pressed="false">

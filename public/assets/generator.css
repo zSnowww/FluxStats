@@ -119,6 +119,30 @@ body {
 .badge-controls legend {
   margin-bottom: 12px;
 }
+.badge-source {
+  margin-bottom: 16px;
+}
+.field-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.badge-repository {
+  margin-bottom: 16px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+.badge-repository input,
+.badge-repository select {
+  background: var(--surface);
+}
+.badge-repository .hint {
+  margin: 0;
+}
 .badge-advanced {
   margin-top: 16px;
   padding-top: 12px;

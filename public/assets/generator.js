@@ -5,6 +5,10 @@ const form = document.getElementById('controls');
 const $ = (id) => document.getElementById(id);
 
 const USERNAME = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
+const REPOSITORY = /^[a-zA-Z0-9._-]{1,100}$/;
+const WORKFLOW = /^[a-zA-Z0-9._-]{1,100}$/;
+const METRIC_SAMPLE = { stars: '128', forks: '24', release: 'v1.0.0', license: 'MIT', issues: '3', ci: 'passing', commits: '42' };
+const METRIC_ICON = { stars: 'star', forks: 'fork', issues: 'issue', ci: 'check', commits: 'commit' };
 const CHECKBOXES = ['show_icons', 'hide_border', 'animate', 'hide_archived', 'hide_stats', 'separator', 'uppercase', 'transparent'];
 const TEXT_FIELDS = [
   'username',
@@ -15,6 +19,7 @@ const TEXT_FIELDS = [
   'hide',
   'repos_count',
   'exclude',
+  'metric', 'owner', 'repo', 'workflow', 'days',
   'label', 'value', 'style', 'icon', 'radius', 'height', 'padding',
   'font_size', 'font_weight', 'icon_color', 'label_color', 'value_color',
 ];
@@ -32,6 +37,7 @@ const cardById = (id) => config.cards.find((c) => c.id === id) ?? config.cards[0
 function readState() {
   const s = {
     mode: form.elements.namedItem('mode').value,
+    source: form.elements.namedItem('source').value,
     username: form.elements.username.value.trim().replace(/^@/, ''),
     card: form.elements.card.value,
     theme: form.elements.theme.value,
@@ -41,6 +47,11 @@ function readState() {
     hide: csv(form.elements.hide.value),
     repos_count: form.elements.repos_count.value,
     exclude: csv(form.elements.exclude.value),
+    metric: form.elements.metric.value,
+    owner: form.elements.owner.value.trim(),
+    repo: form.elements.repo.value.trim(),
+    workflow: form.elements.workflow.value.trim(),
+    days: form.elements.days.value.trim(),
   };
   for (const name of config.badge.params) {
     if (CHECKBOXES.includes(name)) continue;
@@ -53,6 +64,7 @@ function readState() {
 
 function writeState(params) {
   for (const name of TEXT_FIELDS) {
+    if (name === 'metric' && params.has(name) && !config.badge.github.metrics.includes(params.get(name))) continue;
     if (params.has(name)) form.elements.namedItem(name).value = params.get(name);
   }
   for (const name of CHECKBOXES) {
@@ -66,6 +78,11 @@ function writeState(params) {
   }
   if (params.get('mode') === 'badges') {
     form.querySelector('input[name="mode"][value="badges"]').checked = true;
+    if (params.get('source') === 'github' || (params.has('owner') && params.has('repo'))) {
+      form.querySelector('input[name="source"][value="github"]').checked = true;
+      if (!params.has('label')) form.elements.label.value = '';
+      if (!params.has('icon')) form.elements.icon.value = '';
+    }
     if (!params.has('theme')) form.elements.theme.value = 'xml-studio';
   }
 }
@@ -74,9 +91,15 @@ function writeState(params) {
 function cardParams(s, overrides = {}) {
   const state = { ...s, ...overrides };
   if (state.mode === 'badges') {
-    const params = new URLSearchParams({ label: state.label });
+    const github = state.source === 'github';
+    const params = github
+      ? new URLSearchParams({ owner: state.owner, repo: state.repo })
+      : new URLSearchParams({ label: state.label });
+    if (github && state.label) params.set('label', state.label);
+    if (github && state.metric === 'ci') params.set('workflow', state.workflow);
+    if (github && state.metric === 'commits' && state.days !== '30') params.set('days', state.days);
     for (const key of config.badge.params) {
-      if (key === 'label' || !state[key]) continue;
+      if (key === 'label' || (github && key === 'value') || !state[key]) continue;
       if (['value', 'style', 'icon'].includes(key) || state[key] !== config.badge.defaults[key]) {
         params.set(key, state[key]);
       }
@@ -93,9 +116,16 @@ function cardParams(s, overrides = {}) {
 }
 
 const cardUrl = (s, overrides) =>
-  `${location.origin}${s.mode === 'badges' ? config.badge.path : cardById(s.card).path}?${cardParams(s, overrides)}`;
+  `${location.origin}${s.mode === 'badges'
+    ? s.source === 'github' ? `${config.badge.github.path}/${s.metric}` : config.badge.path
+    : cardById(s.card).path}?${cardParams(s, overrides)}`;
+
+const badgeGalleryState = (s) => s.source === 'github'
+  ? { ...s, source: 'static', label: s.label || s.metric, value: METRIC_SAMPLE[s.metric], icon: s.icon || METRIC_ICON[s.metric] || '' }
+  : s;
 
 const markdownAlt = (value) => value.replace(/[\r\n]+/g, ' ').replace(/([\\\[\]])/g, '\\$1');
+const htmlAttr = (value) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 function setStatus(text) {
   $('status').textContent = text;
@@ -105,11 +135,12 @@ function setStatus(text) {
 let galleryKey = '';
 function updateGallery(s) {
   // La galería solo se recarga si cambia algo distinto del tema.
-  const key = cardUrl({ ...s, theme: '' });
+  const sample = s.mode === 'badges' ? badgeGalleryState(s) : s;
+  const key = cardUrl({ ...sample, theme: '' });
   if (key !== galleryKey) {
     galleryKey = key;
     for (const tile of document.querySelectorAll('.tile')) {
-      tile.querySelector('img').src = cardUrl(s, { theme: tile.dataset.theme, animate: 'false' });
+      tile.querySelector('img').src = cardUrl(sample, { theme: tile.dataset.theme, animate: 'false' });
     }
   }
   for (const tile of document.querySelectorAll('.tile')) {
@@ -119,9 +150,10 @@ function updateGallery(s) {
 
 function updateStyleGallery(s) {
   if (s.mode !== 'badges') return;
+  const sample = badgeGalleryState(s);
   for (const tile of document.querySelectorAll('[data-badge-style]')) {
     const style = tile.dataset.badgeStyle;
-    const url = cardUrl(s, { style, icon: style === 'editorial' ? '' : s.icon });
+    const url = cardUrl(sample, { style, icon: style === 'editorial' ? '' : sample.icon });
     const img = tile.querySelector('img');
     if (img.getAttribute('src') !== url) img.src = url;
     tile.setAttribute('aria-pressed', String(style === s.style));
@@ -132,8 +164,17 @@ function update() {
   const s = readState();
   const badgeMode = s.mode === 'badges';
   const card = badgeMode ? config.badge : cardById(s.card);
+  const githubBadge = badgeMode && s.source === 'github';
   $('preview').classList.toggle('badge-preview', badgeMode);
   $('theme-gallery').classList.toggle('badge-theme-gallery', badgeMode);
+
+  form.querySelector('[data-badge-source="github"]').hidden = !githubBadge;
+  form.querySelector('[data-static-badge-value]').hidden = githubBadge;
+  form.querySelector('[data-github-label-hint]').hidden = !githubBadge;
+  form.elements.label.placeholder = githubBadge ? s.metric : 'BUILD';
+  for (const el of form.querySelectorAll('[data-github-metric]')) {
+    el.hidden = !githubBadge || el.dataset.githubMetric !== s.metric;
+  }
 
   const iconControl = form.querySelector('[data-badge-icon-control]');
   iconControl.querySelector('select').disabled = badgeMode && s.style === 'editorial';
@@ -150,12 +191,23 @@ function update() {
 
   const page = new URLSearchParams(cardParams(s));
   page.delete('type');
-  if (badgeMode) page.set('mode', 'badges');
+  if (badgeMode) {
+    page.set('mode', 'badges');
+    if (githubBadge) {
+      page.set('source', 'github');
+      page.set('metric', s.metric);
+    }
+  }
   else if (card.id !== config.cards[0].id) page.set('card', card.id);
   history.replaceState(null, '', `${location.pathname}?${page}`);
 
-  if ((!badgeMode && !USERNAME.test(s.username)) || (badgeMode && !s.label)) {
-    setStatus(badgeMode ? 'Enter a badge label.' : s.username ? 'That is not a valid GitHub username.' : 'Enter a GitHub username.');
+  const invalidRepo = githubBadge && (!USERNAME.test(s.owner) || !REPOSITORY.test(s.repo) || s.repo === '.' || s.repo === '..');
+  const invalidMetricOption = githubBadge && (s.metric === 'ci' && !WORKFLOW.test(s.workflow)
+    || s.metric === 'commits' && (!Number.isInteger(Number(s.days)) || Number(s.days) < 1 || Number(s.days) > 90));
+  if ((!badgeMode && !USERNAME.test(s.username)) || (badgeMode && !githubBadge && !s.label) || invalidRepo || invalidMetricOption) {
+    setStatus(invalidRepo ? 'Enter a valid GitHub owner and repository.'
+      : invalidMetricOption ? s.metric === 'ci' ? 'Enter a workflow file, such as ci.yml.' : 'Choose between 1 and 90 days.'
+        : badgeMode ? 'Enter a badge label.' : s.username ? 'That is not a valid GitHub username.' : 'Enter a GitHub username.');
     $('preview-img').removeAttribute('src');
     $('markdown').textContent = '';
     $('html').textContent = '';
@@ -168,8 +220,8 @@ function update() {
     setStatus('Loading…');
     img.src = url;
   }
-  $('markdown').textContent = `![${markdownAlt(badgeMode ? s.label : card.alt)}](${url})`;
-  $('html').textContent = `<img src="${url}" alt="${card.alt}" />`;
+  $('markdown').textContent = `![${markdownAlt(badgeMode ? s.label || s.metric : card.alt)}](${url})`;
+  $('html').textContent = `<img src="${url}" alt="${htmlAttr(badgeMode ? s.label || s.metric : card.alt)}" />`;
   updateGallery(s);
   updateStyleGallery(s);
 }
@@ -189,6 +241,15 @@ form.addEventListener('input', (e) => {
 form.addEventListener('change', (e) => {
   if (e.target.name === 'mode' && e.target.value === 'badges' && form.elements.theme.value === config.defaults.theme) {
     form.elements.theme.value = 'xml-studio';
+  }
+  if (e.target.name === 'source') {
+    if (e.target.value === 'github') {
+      if (form.elements.label.value === config.badge.defaults.label) form.elements.label.value = '';
+      if (form.elements.icon.value === config.badge.defaults.icon) form.elements.icon.value = '';
+    } else {
+      if (!form.elements.label.value) form.elements.label.value = config.badge.defaults.label;
+      if (!form.elements.icon.value) form.elements.icon.value = config.badge.defaults.icon;
+    }
   }
   update();
 });
