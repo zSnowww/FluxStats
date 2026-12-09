@@ -37,6 +37,10 @@ instance (the deployment CDN also caches cards). If GitHub's HTML changes or can
 the cards fall back to API counts; API counts are never reduced. Profile commits remain an API
 metric and are not inferred from anonymous calendar totals.
 
+**Stats** counts what the token can see. Pull requests and issues in private repositories are
+only included if the token can read them; _Contributions (past year)_ adds GitHub's anonymous
+private count, which mixes commits, pull requests, issues and reviews.
+
 **Currently building** lists up to 100 public repositories returned by GitHub's contribution
 API, ranked by the user's commit contributions over the last 30 UTC calendar days (including today).
 The card displays the top `repos_count`. **Private & other work** is the period's total minus
@@ -94,7 +98,10 @@ There is no public instance: run your own, with your own GitHub API quota.
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FzSnowww%2FFluxStats&env=GITHUB_TOKEN&envDescription=GitHub%20token%20with%20read-only%20access%20to%20public%20data)
 
 1. [Create a GitHub token](https://github.com/settings/tokens). A classic token with no scopes is
-   enough. Don't grant access to private repositories: the cards don't need it.
+   enough, or a fine-grained token with **Public repositories (read-only)**. Don't use a
+   fine-grained token limited to _Only select repositories_: GitHub hides every other repository
+   from it, even public ones, and the stats card can't add up stars (it shows `–`). Don't grant
+   access to private repositories: the cards don't need it.
 2. Deploy with the button and set `GITHUB_TOKEN`. To update later, sync your copy and redeploy.
 3. Use your deployment URL in place of `your-host`.
 
