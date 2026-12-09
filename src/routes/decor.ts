@@ -6,7 +6,8 @@ import {
   TerminalQuerySchema,
   type CardOptions,
 } from '@/domain/StatsSchema';
-import { renderBadge, renderDivider, renderTerminal } from '@/cards/decor';
+import { renderDivider, renderTerminal } from '@/cards/decor';
+import { renderBadge } from '@/cards/badge';
 import { renderErrorCard } from '@/cards/error';
 import { DEFAULT_THEME, resolveTheme, themes, type Theme, type ThemeName } from '@/themes';
 
@@ -50,19 +51,35 @@ decor.get('/terminal', (c) =>
   ),
 );
 
-export const serveBadge = (c: Context) =>
+const NEW_BADGE_FIELDS = [
+  'style', 'radius', 'height', 'padding', 'font_size', 'font_weight', 'separator',
+  'uppercase', 'transparent', 'icon_color', 'label_color', 'value_color',
+];
+
+export const serveBadge = (c: Context, modern = false) =>
   serveDecor(c, BadgeQuerySchema, (q, theme) =>
     renderBadge({
       theme,
       label: q.label,
       value: q.value,
       icon: q.icon,
+      style: q.style ?? (modern || NEW_BADGE_FIELDS.some((key) => c.req.query(key) !== undefined) ? 'classic' : 'legacy'),
+      radius: q.radius,
+      height: q.height,
+      padding: q.padding,
+      fontSize: q.font_size,
+      fontWeight: q.font_weight,
+      separator: q.separator,
+      uppercase: q.uppercase,
+      transparent: q.transparent,
+      iconColor: q.icon_color,
+      labelColor: q.label_color,
+      valueColor: q.value_color,
       hideBorder: q.hide_border,
-      animate: false,
     }),
   );
 
-decor.get('/badge', serveBadge);
+decor.get('/badge', (c) => serveBadge(c));
 
 decor.get('/divider', (c) =>
   serveDecor(c, DividerQuerySchema, (q, theme) =>

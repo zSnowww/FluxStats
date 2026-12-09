@@ -6,7 +6,8 @@ import type { Theme } from '@/themes';
 import { esc } from '@/lib/svg';
 import { MONO_FONT, monoWidth } from '@/lib/text';
 import { svgDocument } from '@/cards/frame';
-import { icons, type IconName } from '@/cards/icons';
+import { type IconName } from '@/cards/icons';
+import { renderBadge as renderStyledBadge } from '@/cards/badge';
 
 interface DecorOptions {
   theme: Theme;
@@ -147,7 +148,7 @@ export function renderTerminal(o: TerminalOptions): string {
   });
 }
 
-// ── Badge de enlace ──
+// ── Badge heredado ──
 
 export interface BadgeOptions extends DecorOptions {
   label: string;
@@ -155,39 +156,19 @@ export interface BadgeOptions extends DecorOptions {
   icon?: IconName;
 }
 
-/** Badge con ícono, etiqueta y valor. Va envuelto en un <a> en el README. */
+/** Compatibilidad para consumidores que importan renderBadge desde decor. */
 export function renderBadge(o: BadgeOptions): string {
-  const t = o.theme;
-  const height = 30;
-  const fontSize = 12;
-  const pad = 11;
-  const iconW = o.icon ? 14 + 8 : 0;
-  const label = o.label.toUpperCase();
-  const labelW = monoWidth(label, fontSize - 1) + 1;
-  const leftW = pad + iconW + labelW + pad;
-  const valueW = o.value ? monoWidth(o.value, fontSize) : 0;
-  const width = Math.ceil(leftW + (o.value ? 1 + pad + valueW + pad : 0));
-  const y = height / 2 + 4;
-
-  const icon = o.icon
-    ? `<g class="icon" transform="translate(${pad}, ${height / 2 - 7}) scale(.875)">${icons[o.icon]}</g>`
-    : '';
-  const value = o.value
-    ? `<rect x="${leftW}" y="7" width="1" height="${height - 14}" fill="${t.border}"/>
-  <text class="mono" x="${leftW + 1 + pad}" y="${y}" fill="${t.title}" font-size="${fontSize}" font-weight="600">${esc(o.value)}</text>`
-    : '';
-
-  return svgDocument({
-    width,
-    height,
-    title: o.value ? `${o.label}: ${o.value}` : o.label,
-    theme: t,
-    animate: false,
-    css: MONO_CSS,
-    body: `${background(width, height, t, o.hideBorder)}
-  ${icon}
-  <text class="mono" x="${pad + iconW}" y="${y}" fill="${t.muted}" font-size="${fontSize - 1}" letter-spacing=".04em">${esc(label)}</text>
-  ${value}`,
+  return renderStyledBadge({
+    ...o,
+    style: 'legacy',
+    radius: 6,
+    height: 30,
+    padding: 11,
+    fontSize: 12,
+    fontWeight: 600,
+    separator: true,
+    uppercase: true,
+    transparent: false,
   });
 }
 
