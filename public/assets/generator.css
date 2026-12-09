@@ -109,6 +109,29 @@ body {
 .field:last-child {
   margin-bottom: 0;
 }
+.studio-tabs {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+.studio-tabs .segmented {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.badge-controls legend {
+  margin-bottom: 12px;
+}
+.badge-advanced {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.badge-advanced summary {
+  color: var(--text-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+.badge-advanced .options-grid {
+  margin-top: 12px;
+}
 legend,
 div.field > label {
   display: block;

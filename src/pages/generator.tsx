@@ -1,4 +1,5 @@
 import { DEFAULT_THEME, THEME_GROUPS, themes, type ThemeName } from '@/themes';
+import { ICON_NAMES } from '@/cards/icons';
 
 /**
  * Definición de cada card para el generador. El cliente recibe esto como JSON,
@@ -89,6 +90,12 @@ export const GENERATOR_DEFAULTS = {
 
 const config = {
   cards: GENERATOR_CARDS,
+  badge: {
+    path: '/api/badges/static',
+    alt: 'Custom badge',
+    params: ['label', 'value', 'style', 'icon', 'radius', 'height', 'padding', 'font_size', 'font_weight', 'separator', 'uppercase', 'transparent', 'icon_color', 'label_color', 'value_color'],
+    defaults: { label: 'BUILD', value: 'Passing', style: 'outline', icon: 'dot', radius: '6', height: '30', padding: '11', font_size: '12', font_weight: '600', separator: 'true', uppercase: 'true', transparent: 'false' },
+  },
   /** Parámetros que aplican a todas las cards. */
   common: ['theme', 'hide_border', 'animate'],
   defaults: GENERATOR_DEFAULTS,
@@ -114,27 +121,35 @@ export const GeneratorPage = () => (
       <title>FluxStats</title>
       <meta
         name="description"
-        content="SVG cards with your GitHub stats for your profile README."
+        content="SVG cards and custom badges for your profile README."
       />
-      <link rel="stylesheet" href="/assets/generator.css" />
+      <link rel="stylesheet" href="/assets/generator.css?v=badge-studio" />
       <script
         type="application/json"
         id="config"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(config) }}
       />
-      <script type="module" src="/assets/generator.js" />
+      <script type="module" src="/assets/generator.js?v=badge-studio" />
     </head>
     <body>
       <header class="top">
         <div class="wrap">
-          <p class="brand">FluxStats</p>
-          <p class="tagline">SVG cards with your GitHub stats, for your profile README.</p>
+          <h1 class="brand">FluxStats</h1>
+          <p class="tagline">Your README. Your visual identity.</p>
         </div>
       </header>
 
       <main class="wrap layout">
         <form id="controls" class="panel" autocomplete="off">
-          <div class="field">
+          <fieldset class="field studio-tabs">
+            <legend>Studio</legend>
+            <div class="segmented" role="group" aria-label="Generator mode">
+              <label><input type="radio" name="mode" value="cards" checked /><span>Flux Cards</span></label>
+              <label><input type="radio" name="mode" value="badges" /><span>Flux Badges</span></label>
+            </div>
+          </fieldset>
+
+          <div class="field" data-mode="cards">
             <label for="username">GitHub username</label>
             <div class="input-prefix">
               <span aria-hidden="true">@</span>
@@ -142,7 +157,7 @@ export const GeneratorPage = () => (
             </div>
           </div>
 
-          <fieldset class="field">
+          <fieldset class="field" data-mode="cards">
             <legend>Card</legend>
             <div class="segmented">
               {GENERATOR_CARDS.map((card, i) => (
@@ -152,6 +167,47 @@ export const GeneratorPage = () => (
                 </label>
               ))}
             </div>
+          </fieldset>
+
+          <fieldset class="field badge-controls" data-mode="badges" hidden>
+            <legend>Badge content</legend>
+            <div class="options-grid">
+              <label>Label<input name="label" value="BUILD" maxlength={30} /></label>
+              <label>Value<input name="value" value="Passing" maxlength={40} /></label>
+              <label>Style
+                <select name="style">
+                  {['classic', 'outline', 'terminal', 'soft', 'minimal', 'editorial'].map((style) => (
+                    <option value={style} selected={style === 'outline'}>{style}</option>
+                  ))}
+                </select>
+              </label>
+              <label>Icon
+                <select name="icon">
+                  <option value="">None</option>
+                  {ICON_NAMES.map((name) => <option value={name} selected={name === 'dot'}>{name}</option>)}
+                </select>
+              </label>
+              <label>Border radius<input type="number" name="radius" min="0" max="32" value="6" /></label>
+              <label>Height<input type="number" name="height" min="20" max="64" value="30" /></label>
+            </div>
+            <details class="badge-advanced">
+              <summary>Advanced appearance</summary>
+              <div class="options-grid">
+                <label>Padding<input type="number" name="padding" min="4" max="32" value="11" /></label>
+                <label>Font size<input type="number" name="font_size" min="9" max="24" value="12" /></label>
+                <label>Font weight
+                  <select name="font_weight">
+                    {[400, 500, 600, 700].map((weight) => <option value={String(weight)} selected={weight === 600}>{weight}</option>)}
+                  </select>
+                </label>
+                <label class="check"><input type="checkbox" name="separator" checked /> Separator</label>
+                <label class="check"><input type="checkbox" name="uppercase" checked /> Uppercase label</label>
+                <label class="check"><input type="checkbox" name="transparent" /> Transparent background</label>
+                <label>Icon color<input name="icon_color" placeholder="#00e599" pattern="^#?[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$" /></label>
+                <label>Label color<input name="label_color" placeholder="#94a3b8" pattern="^#?[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$" /></label>
+                <label>Value color<input name="value_color" placeholder="#f8fafc" pattern="^#?[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$" /></label>
+              </div>
+            </details>
           </fieldset>
 
           <div class="field">
@@ -171,7 +227,7 @@ export const GeneratorPage = () => (
           </div>
 
           {/* Cada opción aparece una vez; el cliente muestra las que usa la card elegida. */}
-          <fieldset class="field" id="options">
+          <fieldset class="field" id="options" data-mode="cards">
             <legend>Options</legend>
             <div class="options-grid">
               <label data-option="layout">
@@ -216,7 +272,7 @@ export const GeneratorPage = () => (
             </div>
           </fieldset>
 
-          <fieldset class="field">
+          <fieldset class="field" data-mode="cards">
             <legend>Appearance</legend>
             <label class="check">
               <input type="checkbox" name="hide_border" /> Hide border

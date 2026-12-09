@@ -10,7 +10,7 @@ server.use(
   '/assets/*',
   serveStatic({
     root: './public',
-    onFound: (_path, c) => c.header('Cache-Control', 'public, max-age=300'),
+    onFound: (_path, c) => c.header('Cache-Control', 'no-store'),
   }),
 );
 server.route('/', app);

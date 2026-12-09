@@ -5,7 +5,7 @@ const form = document.getElementById('controls');
 const $ = (id) => document.getElementById(id);
 
 const USERNAME = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
-const CHECKBOXES = ['show_icons', 'hide_border', 'animate', 'hide_archived', 'hide_stats'];
+const CHECKBOXES = ['show_icons', 'hide_border', 'animate', 'hide_archived', 'hide_stats', 'separator', 'uppercase', 'transparent'];
 const TEXT_FIELDS = [
   'username',
   'theme',
@@ -15,6 +15,8 @@ const TEXT_FIELDS = [
   'hide',
   'repos_count',
   'exclude',
+  'label', 'value', 'style', 'icon', 'radius', 'height', 'padding',
+  'font_size', 'font_weight', 'icon_color', 'label_color', 'value_color',
 ];
 
 /** "html,  css," -> "html,css" */
@@ -29,6 +31,7 @@ const cardById = (id) => config.cards.find((c) => c.id === id) ?? config.cards[0
 
 function readState() {
   const s = {
+    mode: form.elements.namedItem('mode').value,
     username: form.elements.username.value.trim().replace(/^@/, ''),
     card: form.elements.card.value,
     theme: form.elements.theme.value,
@@ -39,13 +42,17 @@ function readState() {
     repos_count: form.elements.repos_count.value,
     exclude: csv(form.elements.exclude.value),
   };
+  for (const name of config.badge.params) {
+    if (CHECKBOXES.includes(name)) continue;
+    s[name] = form.elements.namedItem(name).value.trim();
+  }
   for (const name of CHECKBOXES) s[name] = form.elements[name].checked ? 'true' : 'false';
   return s;
 }
 
 function writeState(params) {
   for (const name of TEXT_FIELDS) {
-    if (params.has(name)) form.elements[name].value = params.get(name);
+    if (params.has(name)) form.elements.namedItem(name).value = params.get(name);
   }
   for (const name of CHECKBOXES) {
     if (params.has(name)) form.elements[name].checked = params.get(name) === 'true';
@@ -56,12 +63,27 @@ function writeState(params) {
     );
     if (radio) radio.checked = true;
   }
+  if (params.get('mode') === 'badges') {
+    form.querySelector('input[name="mode"][value="badges"]').checked = true;
+    if (!params.has('theme')) form.elements.theme.value = 'xml-studio';
+  }
 }
 
 /** Solo los parámetros que aplican a la card y difieren del valor por defecto. */
 function cardParams(s, overrides = {}) {
-  const card = cardById(s.card);
   const state = { ...s, ...overrides };
+  if (state.mode === 'badges') {
+    const params = new URLSearchParams({ label: state.label });
+    for (const key of config.badge.params) {
+      if (key === 'label' || !state[key]) continue;
+      if (['value', 'style', 'icon'].includes(key) || state[key] !== config.badge.defaults[key]) {
+        params.set(key, state[key]);
+      }
+    }
+    if (state.theme !== config.defaults.theme) params.set('theme', state.theme);
+    return params;
+  }
+  const card = cardById(state.card);
   const params = new URLSearchParams({ username: state.username, ...card.fixed });
   for (const key of [...card.options, ...config.common]) {
     if (state[key] !== config.defaults[key]) params.set(key, state[key]);
@@ -70,7 +92,7 @@ function cardParams(s, overrides = {}) {
 }
 
 const cardUrl = (s, overrides) =>
-  `${location.origin}${cardById(s.card).path}?${cardParams(s, overrides)}`;
+  `${location.origin}${s.mode === 'badges' ? config.badge.path : cardById(s.card).path}?${cardParams(s, overrides)}`;
 
 function setStatus(text) {
   $('status').textContent = text;
@@ -94,20 +116,26 @@ function updateGallery(s) {
 
 function update() {
   const s = readState();
-  const card = cardById(s.card);
+  const badgeMode = s.mode === 'badges';
+  const card = badgeMode ? config.badge : cardById(s.card);
+
+  for (const el of form.querySelectorAll('[data-mode]')) {
+    el.hidden = el.dataset.mode !== s.mode;
+  }
 
   for (const el of form.querySelectorAll('[data-option]')) {
-    el.hidden = !card.options.includes(el.dataset.option);
+    el.hidden = badgeMode || !card.options.includes(el.dataset.option);
   }
-  $('options').hidden = card.options.length === 0;
+  $('options').hidden = badgeMode || card.options.length === 0;
 
   const page = new URLSearchParams(cardParams(s));
   page.delete('type');
-  if (card.id !== config.cards[0].id) page.set('card', card.id);
+  if (badgeMode) page.set('mode', 'badges');
+  else if (card.id !== config.cards[0].id) page.set('card', card.id);
   history.replaceState(null, '', `${location.pathname}?${page}`);
 
-  if (!USERNAME.test(s.username)) {
-    setStatus(s.username ? 'That is not a valid GitHub username.' : 'Enter a GitHub username.');
+  if ((!badgeMode && !USERNAME.test(s.username)) || (badgeMode && !s.label)) {
+    setStatus(badgeMode ? 'Enter a badge label.' : s.username ? 'That is not a valid GitHub username.' : 'Enter a GitHub username.');
     $('preview-img').removeAttribute('src');
     $('markdown').textContent = '';
     $('html').textContent = '';
@@ -120,7 +148,7 @@ function update() {
     setStatus('Loading…');
     img.src = url;
   }
-  $('markdown').textContent = `![${card.alt}](${url})`;
+  $('markdown').textContent = `![${badgeMode ? s.label : card.alt}](${url})`;
   $('html').textContent = `<img src="${url}" alt="${card.alt}" />`;
   updateGallery(s);
 }
@@ -136,6 +164,12 @@ form.addEventListener('input', (e) => {
   // Escribir en un campo de texto espera un poco; selects y checkboxes son inmediatos.
   const typing = e.target.matches('input[type="text"], input:not([type]), input[type="number"]');
   timer = setTimeout(update, typing ? 450 : 0);
+});
+form.addEventListener('change', (e) => {
+  if (e.target.name === 'mode' && e.target.value === 'badges' && form.elements.theme.value === config.defaults.theme) {
+    form.elements.theme.value = 'xml-studio';
+  }
+  update();
 });
 form.addEventListener('submit', (e) => e.preventDefault());
 
