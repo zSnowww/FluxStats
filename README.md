@@ -121,6 +121,16 @@ it shows `passing`, `failing`, `pending`, or `unknown`, with a two-minute refres
 states. `commits` counts commits in 1–90 UTC calendar days, including today. It refreshes
 every 15 minutes; if more than 1000 commits match, it displays `1000+` instead of an exact total.
 
+An npm downloads badge uses `package` and `period=last-week|last-month`, including scoped
+packages such as `@scope/pkg` (URL-encode the package name):
+
+```md
+![npm downloads](https://your-host/api/badges/npm/downloads?package=%40scope%2Fpkg&period=last-week&theme=xml-studio-light)
+```
+
+Successful npm counts refresh hourly; an unavailable package or service shows an error SVG
+with a one-minute cache lifetime.
+
 ### Themes
 
 | Group         | Themes                                                                                                                               |
