@@ -62,18 +62,22 @@ describe('badge compositions', () => {
     expect(output).toContain('fill="#ffffff" font-size="12" font-weight="600">Passing</text>');
   });
 
-  it('reserves a separate gutter for the editorial accent slash', async () => {
+  it('renders editorial with its accent slash and stacked text', async () => {
     const output = await svg('/api/badges/static?label=BUILD&value=Passing&theme=xml-studio&style=editorial&height=40');
     expect(output).toMatch(/<text class="mono" x="21" y="35"[^>]*>Passing<\/text>/);
+    expect(output).toContain('l6 -');
   });
 
-  it('keeps an editorial icon in its own gutter, clear of the value', async () => {
+  it('ignores icons requested for the editorial style', async () => {
     const output = await svg('/api/badges/static?label=CI&value=Passing&theme=xml-studio&style=editorial&icon=link');
-    const iconWidth = 20;
-    const valueX = Number(output.match(/<text class="mono" x="([\d.]+)" y="25"[^>]*>Passing<\/text>/)?.[1]);
-    const width = Number(output.match(/<svg[^>]+width="(\d+)"/)?.[1]);
-    expect(valueX).toBeGreaterThanOrEqual(11 + iconWidth);
-    expect(width - valueX).toBeGreaterThanOrEqual(50);
-    expect(output).not.toContain('<path d="M11 25l6 -10"');
+    expect(output).toContain('data-style="editorial"');
+    expect(output).not.toContain('data-icon=');
+    expect(output).toContain('l6 -');
+    expect(output).toMatch(/<text class="mono" x="21" y="25"[^>]*>Passing<\/text>/);
+  });
+
+  it('rejects icon names outside the local catalogue', async () => {
+    const response = await app.request('/api/badges/static?label=Build&icon=custom-svg');
+    expect((await response.text())).toContain('<title id="t">Could not render card</title>');
   });
 });

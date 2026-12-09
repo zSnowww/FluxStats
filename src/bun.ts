@@ -6,6 +6,11 @@ import { app } from '@/app';
 
 const server = new Hono();
 
+server.use('*', async (c, next) => {
+  await next();
+  if (process.env.NODE_ENV !== 'production') c.header('Cache-Control', 'no-store');
+});
+
 server.use(
   '/assets/*',
   serveStatic({

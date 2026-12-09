@@ -15,6 +15,21 @@ describe('generator page', () => {
     expect(config.badge.params).not.toContain('username');
   });
 
+  it('renders six selectable badge style previews and an allowlisted icon catalogue', async () => {
+    const html = await (await app.request('/')).text();
+    for (const style of ['classic', 'outline', 'terminal', 'soft', 'minimal', 'editorial']) {
+      expect(html).toContain(`data-badge-style="${style}"`);
+    }
+    expect(html).toContain('id="badge-style-gallery"');
+    expect(html).toContain('<option value="link"');
+    expect(html).not.toContain('<option value="custom-svg"');
+  });
+
+  it('marks the icon selector as unavailable for typographic editorial badges', async () => {
+    const html = await (await app.request('/')).text();
+    expect(html).toContain('data-badge-icon-control');
+  });
+
   it('renders the form, every theme tile and the client config', async () => {
     const res = await app.request('/');
     expect(res.status).toBe(200);
@@ -40,7 +55,7 @@ describe('generator page', () => {
 
   it('serves its static assets from the local Bun server', async () => {
     const server = (await import('@/bun')).default;
-    for (const path of ['/assets/generator.js', '/assets/generator.css']) {
+    for (const path of ['/assets/generator.js', '/assets/generator.css', '/api/badges/static?label=Build']) {
       const res = await server.fetch(new Request(`http://localhost${path}`));
       expect(res.status).toBe(200);
       expect(res.headers.get('cache-control')).toBe('no-store');

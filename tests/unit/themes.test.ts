@@ -22,6 +22,15 @@ describe('themes', () => {
     expect(xml?.title).toBe('#f8fafc');
     expect(THEME_GROUPS.flatMap((g) => g.themes)).toContain('xml-studio');
   });
+  it('offers a readable inverse XML Studio theme with the same accent', () => {
+    const light = themes['xml-studio-light'];
+    expect(light?.background).toBe('#ffffff');
+    expect(light?.title).toBe('#0a0b0d');
+    expect(light?.accent).toBe(themes['xml-studio'].accent);
+    expect(contrast(light.text, light.background)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(light.muted, light.background)).toBeGreaterThanOrEqual(4.5);
+    expect(THEME_GROUPS.flatMap((g) => g.themes)).toContain('xml-studio-light');
+  });
   it.each(THEME_NAMES.map((n) => [n]))('%s keeps text readable (WCAG AA)', (name) => {
     const t = themes[name];
     expect(contrast(t.title, t.background)).toBeGreaterThanOrEqual(4.5);

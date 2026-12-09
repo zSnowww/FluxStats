@@ -181,11 +181,12 @@ export const GeneratorPage = () => (
                   ))}
                 </select>
               </label>
-              <label>Icon
+              <label data-badge-icon-control>Icon
                 <select name="icon">
                   <option value="">None</option>
                   {ICON_NAMES.map((name) => <option value={name} selected={name === 'dot'}>{name}</option>)}
                 </select>
+                <span class="hint">Editorial uses its accent slash instead.</span>
               </label>
               <label>Border radius<input type="number" name="radius" min="0" max="32" value="6" /></label>
               <label>Height<input type="number" name="height" min="20" max="64" value="30" /></label>
@@ -314,7 +315,20 @@ export const GeneratorPage = () => (
         </section>
       </main>
 
-      <section class="wrap gallery-wrap" aria-labelledby="gallery-title">
+      <section class="wrap gallery-wrap badge-style-wrap" id="badge-style-gallery" data-mode="badges" aria-labelledby="badge-style-title" hidden>
+        <h2 id="badge-style-title">Badge styles</h2>
+        <p class="hint">Compare each composition with your current text and theme.</p>
+        <div class="badge-style-gallery">
+          {['classic', 'outline', 'terminal', 'soft', 'minimal', 'editorial'].map((style) => (
+            <button type="button" class="badge-style-tile" data-badge-style={style} aria-pressed="false">
+              <span class="badge-style-preview"><img loading="lazy" alt={`${style} badge preview`} /></span>
+              <span class="badge-style-name">{style}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section class="wrap gallery-wrap" id="theme-gallery" aria-labelledby="gallery-title">
         <h2 id="gallery-title">All themes</h2>
         {THEME_GROUPS.map((group) => (
           <div class="group">

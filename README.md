@@ -95,7 +95,7 @@ new two-part composition.
 | Group         | Themes                                                                                                                               |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | FluxStats     | `graphite` (default), `midnight`, `forest`, `ember`                                                                                  |
-| Studios       | `xml-studio` (dark surfaces, mint accent)                                                                                          |
+| Studios       | `xml-studio` (dark), `xml-studio-light` (white background, dark text); both use the mint accent                                      |
 | Ryoku schemes | `nord`, `tokyo-night`, `catppuccin-mocha`, `rose-pine`, `gruvbox`, `dracula`, `everforest`, `kanagawa`, `one-dark`, `solarized-dark` |
 | Omarchy       | `ryoku`, `aether`, `aether-sakura`                                                                                                   |
 | GitHub        | `github-dark`, `github-light`, `paper`                                                                                               |

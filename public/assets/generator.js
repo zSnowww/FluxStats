@@ -46,6 +46,7 @@ function readState() {
     if (CHECKBOXES.includes(name)) continue;
     s[name] = form.elements.namedItem(name).value.trim();
   }
+  if (s.style === 'editorial') s.icon = '';
   for (const name of CHECKBOXES) s[name] = form.elements[name].checked ? 'true' : 'false';
   return s;
 }
@@ -114,12 +115,28 @@ function updateGallery(s) {
   }
 }
 
+function updateStyleGallery(s) {
+  if (s.mode !== 'badges') return;
+  for (const tile of document.querySelectorAll('[data-badge-style]')) {
+    const style = tile.dataset.badgeStyle;
+    const url = cardUrl(s, { style, icon: style === 'editorial' ? '' : s.icon });
+    const img = tile.querySelector('img');
+    if (img.getAttribute('src') !== url) img.src = url;
+    tile.setAttribute('aria-pressed', String(style === s.style));
+  }
+}
+
 function update() {
   const s = readState();
   const badgeMode = s.mode === 'badges';
   const card = badgeMode ? config.badge : cardById(s.card);
+  $('theme-gallery').classList.toggle('badge-theme-gallery', badgeMode);
 
-  for (const el of form.querySelectorAll('[data-mode]')) {
+  const iconControl = form.querySelector('[data-badge-icon-control]');
+  iconControl.querySelector('select').disabled = badgeMode && s.style === 'editorial';
+  iconControl.classList.toggle('is-disabled', badgeMode && s.style === 'editorial');
+
+  for (const el of document.querySelectorAll('[data-mode]')) {
     el.hidden = el.dataset.mode !== s.mode;
   }
 
@@ -151,6 +168,7 @@ function update() {
   $('markdown').textContent = `![${badgeMode ? s.label : card.alt}](${url})`;
   $('html').textContent = `<img src="${url}" alt="${card.alt}" />`;
   updateGallery(s);
+  updateStyleGallery(s);
 }
 
 $('preview-img').addEventListener('load', () => setStatus(''));
@@ -181,6 +199,13 @@ for (const tile of document.querySelectorAll('.tile')) {
     if (preview.top < 0 || preview.bottom > innerHeight) {
       $('preview').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
+  });
+}
+
+for (const tile of document.querySelectorAll('[data-badge-style]')) {
+  tile.addEventListener('click', () => {
+    form.elements.style.value = tile.dataset.badgeStyle;
+    update();
   });
 }
 

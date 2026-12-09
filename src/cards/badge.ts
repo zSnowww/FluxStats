@@ -99,11 +99,12 @@ export function renderBadge(o: BadgeRenderOptions): string {
   const label = o.uppercase ? o.label.toUpperCase() : o.label;
   const labelW = monoWidth(label, fontSize);
   const valueW = o.value ? monoWidth(o.value, fontSize) : 0;
-  const iconW = o.icon ? Math.min(14, height - 8) + 6 : 0;
+  const activeIcon = o.style === 'editorial' ? undefined : o.icon;
+  const iconW = activeIcon ? Math.min(14, height - 8) + 6 : 0;
   const separatorW = o.value && o.separator ? 1 : 0;
   const leftW = pad + iconW + labelW + pad;
   const width = Math.ceil(o.style === 'editorial'
-    ? pad * 2 + Math.max(labelW + iconW, valueW + (o.icon ? iconW : 10), 24)
+    ? pad * 2 + Math.max(labelW, valueW + 10, 24)
     : o.style === 'terminal'
       ? leftW + fontSize + (o.value ? separatorW + pad + valueW + pad + fontSize : 0)
       : leftW + (o.value ? separatorW + pad + valueW + pad : 0));
@@ -113,8 +114,8 @@ export function renderBadge(o: BadgeRenderOptions): string {
   const valueBackground = o.style === 'classic' && o.value && !o.transparent ? t.accent : t.background;
   const valueColor = readable(o.valueColor ?? (valueBackground === t.accent ? t.background : t.title), valueBackground, valueBackground === t.accent ? t.background : t.title, o.transparent);
   const iconColor = o.iconColor ?? t.accent;
-  const icon = o.icon
-    ? `<g data-icon="${o.icon}" class="icon" transform="translate(${pad}, ${height / 2 - 7}) scale(.875)" style="stroke:${iconColor};color:${iconColor}">${icons[o.icon]}</g>`
+  const icon = activeIcon
+    ? `<g data-icon="${activeIcon}" class="icon" transform="translate(${pad}, ${height / 2 - 7}) scale(.875)" style="stroke:${iconColor};color:${iconColor}">${icons[activeIcon]}</g>`
     : '';
   const labelX = pad + iconW;
   const valueX = leftW + separatorW + pad;
@@ -157,9 +158,9 @@ export function renderBadge(o: BadgeRenderOptions): string {
     case 'editorial': {
       const small = Math.min(9, Math.max(6, height * .23));
       const lower = Math.min(fontSize, height * .38);
-      body = `${base}${o.icon ? '' : `<path d="M${pad} ${height - 5}l6 -${Math.min(10, height / 3)}" stroke="${t.accent}" stroke-width="2"/>`}
-        <text class="mono" x="${pad + iconW}" y="${Math.max(8, height * .37)}" fill="${labelColor}" font-size="${small}">${esc(label)}</text>
-        ${o.value ? `<text class="mono" x="${pad + (o.icon ? iconW : 10)}" y="${height - 5}" fill="${valueColor}" font-size="${lower}" font-weight="${o.fontWeight}">${esc(o.value)}</text>` : ''}${icon}`;
+      body = `${base}<path d="M${pad} ${height - 5}l6 -${Math.min(10, height / 3)}" stroke="${t.accent}" stroke-width="2"/>
+        <text class="mono" x="${pad}" y="${Math.max(8, height * .37)}" fill="${labelColor}" font-size="${small}">${esc(label)}</text>
+        ${o.value ? `<text class="mono" x="${pad + 10}" y="${height - 5}" fill="${valueColor}" font-size="${lower}" font-weight="${o.fontWeight}">${esc(o.value)}</text>` : ''}`;
       break;
     }
   }
