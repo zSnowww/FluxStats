@@ -2,6 +2,15 @@ import { describe, expect, it } from 'bun:test';
 import { app } from '@/app';
 
 describe('badge presets', () => {
+  it('renders an individual preset badge', async () => {
+    const response = await app.request('/api/badges/preset/social/telegram?theme=xml-studio');
+    const body = await response.text();
+    expect(response.headers.get('content-type')).toContain('image/svg+xml');
+    expect((body.match(/<svg /g) ?? []).length).toBe(1);
+    expect(body).toContain('Telegram');
+    expect(body).toContain('TELEGRAM');
+  });
+
   it('renders the social strip as one SVG with independent badges', async () => {
     const response = await app.request('/api/badges/preset/social?theme=xml-studio&height=24&padding=8&font_size=10');
     const output = await response.text();

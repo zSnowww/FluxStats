@@ -20,7 +20,7 @@ const TEXT_FIELDS = [
   'repos_count',
   'exclude',
   'metric', 'owner', 'repo', 'workflow', 'days',
-  'preset',
+  'preset', 'preset_item',
   'label', 'value', 'style', 'icon', 'radius', 'height', 'padding',
   'font_size', 'font_weight', 'icon_color', 'label_color', 'value_color',
 ];
@@ -54,6 +54,7 @@ function readState() {
     workflow: form.elements.workflow.value.trim(),
     days: form.elements.days.value.trim(),
     preset: form.elements.preset.value,
+    preset_item: form.elements.preset_item.value,
   };
   for (const name of config.badge.params) {
     if (CHECKBOXES.includes(name)) continue;
@@ -86,6 +87,7 @@ function writeState(params) {
       if (!params.has('icon')) form.elements.icon.value = '';
     } else if (params.get('source') === 'preset' || params.has('preset')) {
       form.querySelector('input[name="source"][value="preset"]').checked = true;
+      if (params.has('item')) form.elements.preset_item.value = params.get('item');
     }
     if (!params.has('theme')) form.elements.theme.value = 'xml-studio';
   }
@@ -101,7 +103,7 @@ function cardParams(s, overrides = {}) {
       ? new URLSearchParams({ owner: state.owner, repo: state.repo })
       : preset ? new URLSearchParams()
       : new URLSearchParams({ label: state.label });
-    if (preset) params.set('preset', state.preset);
+    if (preset) { params.set('preset', state.preset); params.set('item', state.preset_item); }
     if (github && state.label) params.set('label', state.label);
     if (github && state.metric === 'ci') params.set('workflow', state.workflow);
     if (github && state.metric === 'commits' && state.days !== '30') params.set('days', state.days);
@@ -124,7 +126,7 @@ function cardParams(s, overrides = {}) {
 
 const cardUrl = (s, overrides) =>
   `${location.origin}${s.mode === 'badges'
-    ? s.source === 'github' ? `${config.badge.github.path}/${s.metric}` : s.source === 'preset' ? `${config.badge.presets.path}/${s.preset}` : config.badge.path
+    ? s.source === 'github' ? `${config.badge.github.path}/${s.metric}` : s.source === 'preset' ? `${config.badge.presets.path}/${s.preset}/${s.preset_item}` : config.badge.path
     : cardById(s.card).path}?${cardParams(s, overrides)}`;
 
 const badgeGalleryState = (s) => s.source === 'github'
@@ -168,6 +170,13 @@ function updateStyleGallery(s) {
 }
 
 function update() {
+  const presetSelect = form.elements.preset;
+  const itemSelect = form.elements.preset_item;
+  for (const option of itemSelect.options) option.hidden = option.dataset.presetCategory !== presetSelect.value;
+  if (![...itemSelect.options].some((option) => !option.hidden && option.value === itemSelect.value)) {
+    const first = [...itemSelect.options].find((option) => !option.hidden);
+    if (first) itemSelect.value = first.value;
+  }
   const s = readState();
   const badgeMode = s.mode === 'badges';
   const card = badgeMode ? config.badge : cardById(s.card);

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { BadgeQuerySchema } from '@/domain/StatsSchema';
+import { renderBadge } from '@/cards/badge';
 import { renderBadgeStrip, type BadgeStripItem } from '@/cards/badge-strip';
 import { renderErrorCard } from '@/cards/error';
 import { DEFAULT_THEME, resolveTheme, themes, type ThemeName } from '@/themes';
@@ -30,6 +31,10 @@ const catalog: Record<string, BadgeStripItem[]> = {
   ],
 };
 
+const presetItem = (category: string, item: string) => catalog[category]?.find(
+  (entry) => entry.label.toLowerCase() === item.toLowerCase(),
+);
+
 const query = z.object({
   ...BadgeQuerySchema.shape,
   label: z.string().optional(),
@@ -42,14 +47,27 @@ const svg = (body: string, ttl: number) => new Response(body, {
   headers: { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': `public, max-age=${ttl}, s-maxage=${ttl}` },
 });
 
-presets.get('/:preset', (c) => {
+function renderPreset(c: any, presetName: string, item?: string) {
   const input = c.req.query();
   const fallback = themes[input.theme as ThemeName] ?? themes[DEFAULT_THEME];
   const parsed = query.safeParse(input);
   if (!parsed.success) return svg(renderErrorCard(`${parsed.error.issues[0]?.path.join('.')}: ${parsed.error.issues[0]?.message}`, fallback), 60);
-  const preset = c.req.param('preset');
-  const defaults = catalog[preset];
-  if (!defaults) return svg(renderErrorCard(`Unknown badge preset: ${preset}`, fallback), 60);
+  const defaults = catalog[presetName];
+  if (!defaults) return svg(renderErrorCard(`Unknown badge preset: ${presetName}`, fallback), 60);
+  if (item) {
+    const selected = presetItem(presetName, item);
+    if (!selected) return svg(renderErrorCard(`Unknown ${presetName} badge: ${item}`, fallback), 60);
+    const theme = resolveTheme(parsed.data.theme, parsed.data);
+    return svg(renderBadge({
+      theme, label: selected.label, value: selected.value, icon: selected.icon,
+      hideBorder: parsed.data.hide_border ?? false,
+      style: parsed.data.style ?? 'classic', radius: parsed.data.radius,
+      height: parsed.data.height, padding: parsed.data.padding, fontSize: parsed.data.font_size,
+      fontWeight: parsed.data.font_weight, separator: parsed.data.separator, uppercase: parsed.data.uppercase,
+      transparent: parsed.data.transparent,
+      iconColor: parsed.data.icon_color, labelColor: parsed.data.label_color, valueColor: parsed.data.value_color,
+    }), 86400);
+  }
   const selected = parsed.data.items
     ? parsed.data.items.split(',').map((key) => defaults.find((item) => item.label.toLowerCase() === key.trim().toLowerCase())).filter((item): item is BadgeStripItem => Boolean(item))
     : defaults;
@@ -72,6 +90,9 @@ presets.get('/:preset', (c) => {
     labelColor: parsed.data.label_color,
     valueColor: parsed.data.value_color,
   }), 86400);
-});
+}
+
+presets.get('/:preset/:item', (c) => renderPreset(c, c.req.param('preset'), c.req.param('item')));
+presets.get('/:preset', (c) => renderPreset(c, c.req.param('preset')));
 
 export const BADGE_PRESET_NAMES = Object.keys(catalog);

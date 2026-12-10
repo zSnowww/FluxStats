@@ -2,7 +2,12 @@ import { DEFAULT_THEME, THEME_GROUPS, themes, type ThemeName } from '@/themes';
 import { ICON_NAMES } from '@/cards/icons';
 
 const GITHUB_BADGE_METRICS = ['stars', 'forks', 'release', 'license', 'issues', 'ci', 'commits'] as const;
-const BADGE_PRESETS = ['social', 'stack', 'project', 'status'] as const;
+const BADGE_PRESETS = [
+  { id: 'social', label: 'Social', items: [['telegram', 'Telegram'], ['github', 'GitHub'], ['email', 'Email']] },
+  { id: 'stack', label: 'Stack', items: [['react', 'React'], ['vite', 'Vite'], ['tailwind', 'Tailwind']] },
+  { id: 'project', label: 'Project', items: [['license', 'License'], ['stars', 'Stars'], ['release', 'Release']] },
+  { id: 'status', label: 'Status', items: [['build', 'Build'], ['coverage', 'Coverage'], ['uptime', 'Uptime']] },
+] as const;
 
 /**
  * Definición de cada card para el generador. El cliente recibe esto como JSON,
@@ -96,7 +101,7 @@ const config = {
   badge: {
     path: '/api/badges/static',
     github: { path: '/api/badges/github', metrics: GITHUB_BADGE_METRICS },
-    presets: { path: '/api/badges/preset', names: BADGE_PRESETS },
+    presets: { path: '/api/badges/preset', names: BADGE_PRESETS.map(({ id }) => id), items: BADGE_PRESETS.flatMap((group) => group.items.map(([id, label]) => ({ id, label, category: group.id }))) },
     alt: 'Custom badge',
     params: ['label', 'value', 'style', 'icon', 'radius', 'height', 'padding', 'font_size', 'font_weight', 'separator', 'uppercase', 'transparent', 'icon_color', 'label_color', 'value_color'],
     defaults: { label: 'BUILD', value: 'Passing', style: 'outline', icon: 'dot', radius: '6', height: '30', padding: '11', font_size: '12', font_weight: '600', separator: 'true', uppercase: 'true', transparent: 'false' },
@@ -187,10 +192,15 @@ export const GeneratorPage = () => (
             <div class="options-grid badge-preset" data-badge-source="preset" hidden>
               <label class="wide">Preset
                 <select name="preset">
-                  {BADGE_PRESETS.map((preset) => <option value={preset}>{preset}</option>)}
+                  {BADGE_PRESETS.map((preset) => <option value={preset.id}>{preset.label}</option>)}
                 </select>
               </label>
-              <p class="hint wide">A ready-made strip of independent badges.</p>
+              <label class="wide">Badge
+                <select name="preset_item">
+                  {BADGE_PRESETS.map((group) => <optgroup label={group.label}>{group.items.map(([id, label]) => <option value={id} data-preset-category={group.id}>{label}</option>)}</optgroup>)}
+                </select>
+              </label>
+              <p class="hint wide">Choose one individual badge. The category endpoint remains available for strips.</p>
             </div>
             <div class="options-grid badge-repository" data-badge-source="github" hidden>
               <label class="wide">Metric
