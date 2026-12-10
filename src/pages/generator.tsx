@@ -215,7 +215,7 @@ export const GeneratorPage = () => (
               <p class="hint wide">The main preview uses live public repository data.</p>
             </div>
             <div class="options-grid">
-              <label>Label<input name="label" value="BUILD" maxlength={30} /><span class="hint" data-github-label-hint hidden>Optional. Leave blank to use the metric name.</span></label>
+              <label data-badge-label-control>Label<input name="label" value="BUILD" maxlength={30} /><span class="hint" data-github-label-hint hidden>Optional. Leave blank to use the metric name.</span></label>
               <label data-static-badge-value>Value<input name="value" value="Passing" maxlength={40} /></label>
               <label>Style
                 <select name="style">

@@ -189,6 +189,7 @@ function update() {
 
   form.querySelector('[data-badge-source="github"]').hidden = !githubBadge;
   form.querySelector('[data-badge-source="preset"]').hidden = !presetBadge;
+  form.querySelector('[data-badge-label-control]').hidden = presetBadge;
   form.querySelector('[data-static-badge-value]').hidden = githubBadge || presetBadge;
   form.querySelector('[data-badge-link-control]').hidden = !badgeMode || !s.link_badge;
   form.querySelector('[data-github-label-hint]').hidden = !githubBadge;
@@ -198,6 +199,7 @@ function update() {
   }
 
   const iconControl = form.querySelector('[data-badge-icon-control]');
+  iconControl.hidden = presetBadge;
   iconControl.querySelector('select').disabled = badgeMode && s.style === 'editorial';
   iconControl.classList.toggle('is-disabled', badgeMode && s.style === 'editorial');
 
