@@ -9,6 +9,7 @@ const REPOSITORY = /^[a-zA-Z0-9._-]{1,100}$/;
 const WORKFLOW = /^[a-zA-Z0-9._-]{1,100}$/;
 const METRIC_SAMPLE = { stars: '128', forks: '24', release: 'v1.0.0', license: 'MIT', issues: '3', ci: 'passing', commits: '42' };
 const METRIC_ICON = { stars: 'star', forks: 'fork', issues: 'issue', ci: 'check', commits: 'commit' };
+const PRESET_LINKS = { telegram: 'https://t.me/zSnow_7', github: 'https://github.com/zSnowww', email: 'mailto:contact@zsnow.dev' };
 const CHECKBOXES = ['show_icons', 'hide_border', 'animate', 'hide_archived', 'hide_stats', 'separator', 'uppercase', 'transparent', 'link_badge'];
 const TEXT_FIELDS = [
   'username',
@@ -179,6 +180,9 @@ function update() {
     const first = [...itemSelect.options].find((option) => !option.hidden);
     if (first) itemSelect.value = first.value;
   }
+  if (form.elements.source.value === 'preset' && PRESET_LINKS[form.elements.preset_item.value]) {
+    form.elements.link.value = PRESET_LINKS[form.elements.preset_item.value];
+  }
   const s = readState();
   const badgeMode = s.mode === 'badges';
   const card = badgeMode ? config.badge : cardById(s.card);
@@ -280,12 +284,10 @@ form.addEventListener('change', (e) => {
     }
   }
   if (e.target.name === 'preset_item' && form.elements.source.value === 'preset') {
-    const links = { telegram: 'https://t.me/zSnow_7', github: 'https://github.com/zSnowww', email: 'mailto:contact@zsnow.dev' };
-    if (links[e.target.value] && !form.elements.link.value) form.elements.link.value = links[e.target.value];
+    if (PRESET_LINKS[e.target.value]) form.elements.link.value = PRESET_LINKS[e.target.value];
   }
   if (e.target.name === 'link_badge' && e.target.checked && form.elements.source.value === 'preset' && !form.elements.link.value) {
-    const links = { telegram: 'https://t.me/zSnow_7', github: 'https://github.com/zSnowww', email: 'mailto:contact@zsnow.dev' };
-    form.elements.link.value = links[form.elements.preset_item.value] ?? '';
+    form.elements.link.value = PRESET_LINKS[form.elements.preset_item.value] ?? '';
   }
   update();
 });
