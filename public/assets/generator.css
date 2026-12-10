@@ -122,6 +122,9 @@ body {
 .badge-source {
   margin-bottom: 16px;
 }
+.badge-source .segmented {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .field-label {
   display: block;
   margin-bottom: 8px;

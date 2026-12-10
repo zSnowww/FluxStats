@@ -100,6 +100,11 @@ Markdown. CI also needs a workflow filename; commits can use a 1–90 day window
 preview loads live data. Style and theme galleries use illustrative values so browsing
 variants does not make repeated GitHub API requests.
 
+Badge Studio also includes ready-made strips under **Preset**. The same presets are
+available directly as `/api/badges/preset/social`, `/api/badges/preset/stack`,
+`/api/badges/preset/project`, and `/api/badges/preset/status`. Use `items=...` to keep
+specific badges from a preset, for example `?items=Telegram,GitHub`.
+
 ### GitHub repository badges
 
 The first dynamic badges use public GitHub data. Replace `your-host`, `OWNER`, and `REPO`:

@@ -2,6 +2,7 @@ import { DEFAULT_THEME, THEME_GROUPS, themes, type ThemeName } from '@/themes';
 import { ICON_NAMES } from '@/cards/icons';
 
 const GITHUB_BADGE_METRICS = ['stars', 'forks', 'release', 'license', 'issues', 'ci', 'commits'] as const;
+const BADGE_PRESETS = ['social', 'stack', 'project', 'status'] as const;
 
 /**
  * Definición de cada card para el generador. El cliente recibe esto como JSON,
@@ -95,6 +96,7 @@ const config = {
   badge: {
     path: '/api/badges/static',
     github: { path: '/api/badges/github', metrics: GITHUB_BADGE_METRICS },
+    presets: { path: '/api/badges/preset', names: BADGE_PRESETS },
     alt: 'Custom badge',
     params: ['label', 'value', 'style', 'icon', 'radius', 'height', 'padding', 'font_size', 'font_weight', 'separator', 'uppercase', 'transparent', 'icon_color', 'label_color', 'value_color'],
     defaults: { label: 'BUILD', value: 'Passing', style: 'outline', icon: 'dot', radius: '6', height: '30', padding: '11', font_size: '12', font_weight: '600', separator: 'true', uppercase: 'true', transparent: 'false' },
@@ -179,7 +181,16 @@ export const GeneratorPage = () => (
               <div class="segmented" role="group" aria-label="Badge data source">
                 <label><input type="radio" name="source" value="static" checked /><span>Static</span></label>
                 <label><input type="radio" name="source" value="github" /><span>GitHub repo</span></label>
+                <label><input type="radio" name="source" value="preset" /><span>Preset</span></label>
               </div>
+            </div>
+            <div class="options-grid badge-preset" data-badge-source="preset" hidden>
+              <label class="wide">Preset
+                <select name="preset">
+                  {BADGE_PRESETS.map((preset) => <option value={preset}>{preset}</option>)}
+                </select>
+              </label>
+              <p class="hint wide">A ready-made strip of independent badges.</p>
             </div>
             <div class="options-grid badge-repository" data-badge-source="github" hidden>
               <label class="wide">Metric
