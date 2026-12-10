@@ -9,7 +9,7 @@ const REPOSITORY = /^[a-zA-Z0-9._-]{1,100}$/;
 const WORKFLOW = /^[a-zA-Z0-9._-]{1,100}$/;
 const METRIC_SAMPLE = { stars: '128', forks: '24', release: 'v1.0.0', license: 'MIT', issues: '3', ci: 'passing', commits: '42' };
 const METRIC_ICON = { stars: 'star', forks: 'fork', issues: 'issue', ci: 'check', commits: 'commit' };
-const CHECKBOXES = ['show_icons', 'hide_border', 'animate', 'hide_archived', 'hide_stats', 'separator', 'uppercase', 'transparent'];
+const CHECKBOXES = ['show_icons', 'hide_border', 'animate', 'hide_archived', 'hide_stats', 'separator', 'uppercase', 'transparent', 'link_badge'];
 const TEXT_FIELDS = [
   'username',
   'theme',
@@ -22,7 +22,7 @@ const TEXT_FIELDS = [
   'metric', 'owner', 'repo', 'workflow', 'days',
   'preset', 'preset_item',
   'label', 'value', 'style', 'icon', 'radius', 'height', 'padding',
-  'font_size', 'font_weight', 'icon_color', 'label_color', 'value_color',
+  'font_size', 'font_weight', 'icon_color', 'label_color', 'value_color', 'link',
 ];
 
 /** "html,  css," -> "html,css" */
@@ -55,6 +55,7 @@ function readState() {
     days: form.elements.days.value.trim(),
     preset: form.elements.preset.value,
     preset_item: form.elements.preset_item.value,
+    link: form.elements.link.value.trim(),
   };
   for (const name of config.badge.params) {
     if (CHECKBOXES.includes(name)) continue;
@@ -113,6 +114,7 @@ function cardParams(s, overrides = {}) {
         params.set(key, state[key]);
       }
     }
+    if (state.link_badge === 'true' && state.link) params.set('link', state.link);
     if (state.theme !== config.defaults.theme) params.set('theme', state.theme);
     return params;
   }
@@ -188,6 +190,7 @@ function update() {
   form.querySelector('[data-badge-source="github"]').hidden = !githubBadge;
   form.querySelector('[data-badge-source="preset"]').hidden = !presetBadge;
   form.querySelector('[data-static-badge-value]').hidden = githubBadge || presetBadge;
+  form.querySelector('[data-badge-link-control]').hidden = !badgeMode || !s.link_badge;
   form.querySelector('[data-github-label-hint]').hidden = !githubBadge;
   form.elements.label.placeholder = githubBadge ? s.metric : 'BUILD';
   for (const el of form.querySelectorAll('[data-github-metric]')) {
@@ -238,8 +241,10 @@ function update() {
     setStatus('Loading…');
     img.src = url;
   }
-  $('markdown').textContent = `![${markdownAlt(badgeMode ? s.label || s.metric || s.preset : card.alt)}](${url})`;
-  $('html').textContent = `<img src="${url}" alt="${htmlAttr(badgeMode ? s.label || s.metric || s.preset : card.alt)}" />`;
+  const alt = markdownAlt(badgeMode ? s.label || s.metric || s.preset_item || s.preset : card.alt);
+  const link = s.link_badge && s.link ? s.link : '';
+  $('markdown').textContent = link ? `[![${alt}](${url})](${link})` : `![${alt}](${url})`;
+  $('html').textContent = link ? `<a href="${htmlAttr(link)}"><img src="${url}" alt="${alt}" /></a>` : `<img src="${url}" alt="${alt}" />`;
   updateGallery(s);
   updateStyleGallery(s);
 }
@@ -267,7 +272,18 @@ form.addEventListener('change', (e) => {
     } else if (e.target.value === 'static') {
       if (!form.elements.label.value) form.elements.label.value = config.badge.defaults.label;
       if (!form.elements.icon.value) form.elements.icon.value = config.badge.defaults.icon;
+    } else if (e.target.value === 'preset') {
+      const links = { telegram: 'https://t.me/zSnow_7', github: 'https://github.com/zSnowww', email: 'mailto:contact@zsnow.dev' };
+      if (links[form.elements.preset_item.value] && !form.elements.link.value) form.elements.link.value = links[form.elements.preset_item.value];
     }
+  }
+  if (e.target.name === 'preset_item' && form.elements.source.value === 'preset') {
+    const links = { telegram: 'https://t.me/zSnow_7', github: 'https://github.com/zSnowww', email: 'mailto:contact@zsnow.dev' };
+    if (links[e.target.value] && !form.elements.link.value) form.elements.link.value = links[e.target.value];
+  }
+  if (e.target.name === 'link_badge' && e.target.checked && form.elements.source.value === 'preset' && !form.elements.link.value) {
+    const links = { telegram: 'https://t.me/zSnow_7', github: 'https://github.com/zSnowww', email: 'mailto:contact@zsnow.dev' };
+    form.elements.link.value = links[form.elements.preset_item.value] ?? '';
   }
   update();
 });

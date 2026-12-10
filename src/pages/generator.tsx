@@ -231,6 +231,8 @@ export const GeneratorPage = () => (
                 </select>
                 <span class="hint">Editorial uses its accent slash instead.</span>
               </label>
+              <label class="check wide"><input type="checkbox" name="link_badge" /> Make badge clickable</label>
+              <label class="wide" data-badge-link-control hidden>Destination URL<input name="link" type="url" placeholder="https://…" /></label>
               <label>Border radius<input type="number" name="radius" min="0" max="32" value="6" /></label>
               <label>Height<input type="number" name="height" min="20" max="64" value="30" /></label>
             </div>
