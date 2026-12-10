@@ -106,7 +106,7 @@ function cardParams(s, overrides = {}) {
     if (github && state.metric === 'ci') params.set('workflow', state.workflow);
     if (github && state.metric === 'commits' && state.days !== '30') params.set('days', state.days);
     for (const key of config.badge.params) {
-      if (key === 'label' || (github && key === 'value') || !state[key]) continue;
+      if (key === 'label' || (github && key === 'value') || (preset && ['label', 'value', 'icon'].includes(key)) || !state[key]) continue;
       if (['value', 'style', 'icon'].includes(key) || state[key] !== config.badge.defaults[key]) {
         params.set(key, state[key]);
       }
