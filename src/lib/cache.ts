@@ -6,8 +6,8 @@ interface Entry<T> {
 }
 
 /**
- * In-memory TTL cache. Enough for a single instance; if deployed across
- * several, swap it for Redis/KV behind this same interface.
+ * Caché en memoria con TTL. Suficiente para una sola instancia; si después
+ * se despliega en varias, se cambia por Redis/KV detrás de esta misma interfaz.
  */
 export class TtlCache<T> {
   private store = new Map<string, Entry<T>>();
@@ -27,6 +27,10 @@ export class TtlCache<T> {
     return hit.value;
   }
 
+  clear(): void {
+    this.store.clear();
+  }
+
   set(key: string, value: T): void {
     if (this.store.size >= this.maxEntries) {
       const oldest = this.store.keys().next().value;
@@ -39,8 +43,8 @@ export class TtlCache<T> {
 const pending = new WeakMap<object, Map<string, Promise<unknown>>>();
 
 /**
- * Returns the cached value or runs `load`; only successful results are stored.
- * Concurrent requests for the same key share a single `load`.
+ * Devuelve lo cacheado o ejecuta `load`; solo guarda resultados exitosos. Las
+ * peticiones simultáneas de una misma clave comparten un único `load`.
  */
 export async function cached<T, E>(
   cache: TtlCache<T>,

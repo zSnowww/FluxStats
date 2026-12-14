@@ -103,11 +103,48 @@ export interface ActivityCardOptions extends ContributionsCardOptions {
   hideStats?: boolean;
 }
 
-/** Weekly contribution curve (peak marked) + current and longest streak. */
+/** Complete weeks and, for the current week, the latest seven available days. */
+export function activityChartTotals(weeks: ContributionCalendar['weeks']): number[] {
+  const totals = weeks.map((week) => week.reduce((sum, day) => sum + day.count, 0));
+  const last = weeks.at(-1);
+  if (weeks.length > 1 && last && last.length > 0 && last.length < 7) {
+    totals[totals.length - 1] = weeks
+      .flat()
+      .slice(-7)
+      .reduce((sum, day) => sum + day.count, 0);
+  }
+  return totals;
+}
+
+/** Monotone cubic curve through every point, without overshooting peaks or troughs. */
+function smoothActivityPath(points: Array<{ x: number; y: number }>): string {
+  if (!points.length) return '';
+  const fmt = (n: number) => n.toFixed(1);
+  const slopes = points
+    .slice(1)
+    .map((point, i) => (point.y - points[i]!.y) / (point.x - points[i]!.x));
+  const tangents = points.map((_, i) => {
+    if (i === 0) return slopes[0] ?? 0;
+    if (i === points.length - 1) return slopes.at(-1) ?? 0;
+    const before = slopes[i - 1]!;
+    const after = slopes[i]!;
+    return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
+  });
+  return points.slice(1).reduce(
+    (path, point, i) => {
+      const previous = points[i]!;
+      const third = (point.x - previous.x) / 3;
+      return `${path}C${fmt(previous.x + third)},${fmt(previous.y + tangents[i]! * third)} ${fmt(point.x - third)},${fmt(point.y - tangents[i + 1]! * third)} ${fmt(point.x)},${fmt(point.y)}`;
+    },
+    `M${fmt(points[0]!.x)},${fmt(points[0]!.y)}`,
+  );
+}
+
+/** Activity curve (peak marked) + current and longest streak. */
 export function renderActivityCard(cal: ContributionCalendar, o: ActivityCardOptions): string {
   const width = o.width ?? 450;
   const t = o.theme;
-  const totals = cal.weeks.map((w) => w.reduce((acc, d) => acc + d.count, 0));
+  const totals = activityChartTotals(cal.weeks);
   const max = niceMax(Math.max(0, ...totals));
 
   const axis = 30;
@@ -126,8 +163,8 @@ export function renderActivityCard(cal: ContributionCalendar, o: ActivityCardOpt
     })
     .join('\n');
 
-  const points = totals.map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`);
-  const line = `M${points.join('L')}`;
+  const points = totals.map((v, i) => ({ x: xAt(i), y: yAt(v) }));
+  const line = smoothActivityPath(points);
   const area = `${line}L${xAt(totals.length - 1).toFixed(1)},${bottom}L${x0},${bottom}Z`;
 
   const months = monthTicks(
@@ -140,7 +177,7 @@ export function renderActivityCard(cal: ContributionCalendar, o: ActivityCardOpt
     )
     .join('');
 
-  // Selective annotation: only the peak week gets a value.
+  // Selective annotation: only the series peak gets a value.
   const peak = totals.indexOf(Math.max(...totals));
   const peakValue = totals[peak] ?? 0;
   const peakX = xAt(peak);
@@ -181,13 +218,16 @@ export function renderActivityCard(cal: ContributionCalendar, o: ActivityCardOpt
   });
 }
 
-/** Current streak, longest streak and peak week of the last year. */
+/** Current streak, longest streak and activity peak of the past year. */
 export function activityStats(cal: ContributionCalendar): StripStat[] {
   const streak = calculateStreak(cal.weeks.flat());
-  const totals = cal.weeks.map((w) => w.reduce((acc, d) => acc + d.count, 0));
+  const totals = activityChartTotals(cal.weeks);
   const peak = totals.indexOf(Math.max(...totals));
   const peakValue = totals[peak] ?? 0;
   const peakWeek = cal.weeks[peak]?.[0]?.date;
+  const lastWeek = cal.weeks.at(-1);
+  const trailingPeak = peak === cal.weeks.length - 1 && !!lastWeek?.length && lastWeek.length < 7;
+  const trailingDays = trailingPeak ? cal.weeks.flat().slice(-7) : [];
   return [
     {
       value: streak.current.length,
@@ -204,8 +244,15 @@ export function activityStats(cal: ContributionCalendar): StripStat[] {
     {
       value: peakValue,
       unit: '',
-      label: 'Peak week',
-      detail: peakWeek && peakValue > 0 ? `Week of ${shortDate(peakWeek)}` : '—',
+      label: trailingPeak ? 'Peak 7 days' : 'Peak week',
+      detail:
+        peakValue > 0
+          ? trailingPeak
+            ? dateRange(trailingDays[0]?.date ?? null, trailingDays.at(-1)?.date ?? null)
+            : peakWeek
+              ? `Week of ${shortDate(peakWeek)}`
+              : '—'
+          : '—',
     },
   ];
 }

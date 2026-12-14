@@ -9,3 +9,10 @@ describe('GET /api/github/stats', () => {
     expect(await res.text()).toContain('Invalid GitHub username');
   });
 });
+
+describe('public API boundary', () => {
+  it('does not expose private Spotify cards', async () => {
+    const res = await app.request('/api/spotify/top-tracks');
+    expect(res.status).toBe(404);
+  });
+});

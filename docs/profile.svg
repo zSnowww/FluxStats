@@ -35,7 +35,7 @@
     </g>
 <g class="row" style="animation-delay:120ms">
       <g class="icon" transform="translate(24, 106)"><circle cx="8" cy="8" r="2.6"/><path d="M1.5 8h3.9M10.6 8h3.9"/></g>
-      <text class="label" x="50" y="118">Commits (past year)</text>
+      <text class="label" x="50" y="118">Contributions (past year)</text>
       <text class="value" x="344" y="118" text-anchor="end">1.3k</text>
     </g>
 <g class="row" style="animation-delay:180ms">

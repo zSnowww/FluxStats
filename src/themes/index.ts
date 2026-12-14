@@ -1,20 +1,20 @@
 /**
- * A theme is a set of tokens. Cards never use loose colors: everything goes
- * through here, so adding a theme means adding one object.
+ * Un tema es un conjunto de tokens. Las cards nunca usan colores sueltos:
+ * todo pasa por aquí, así agregar un tema es agregar un objeto.
  *
- * Rules: flat background, a single accent, and `text`/`muted` with contrast
- * >= 4.5:1 over the background (checked by tests/unit/themes.test.ts).
+ * Reglas: fondo plano, un solo acento, y `text`/`muted` con contraste
+ * >= 4.5:1 sobre el fondo (lo verifica tests/unit/themes.test.ts).
  */
 export interface Theme {
   background: string;
   border: string;
-  /** Name and numeric values. */
+  /** Nombre y valores numéricos. */
   title: string;
-  /** Row labels. */
+  /** Etiquetas de las filas. */
   text: string;
-  /** Secondary text: @login, percentages. */
+  /** Texto secundario: @login, porcentajes. */
   muted: string;
-  /** Icons and progress bar. */
+  /** Íconos y barra de progreso. */
   accent: string;
 }
 
@@ -52,7 +52,23 @@ export const themes = {
     muted: '#8f8178',
     accent: '#c98a55',
   },
-  // ── Ryoku static schemes (`ryoku-shell theme catalog`) ──
+  'xml-studio': {
+    background: '#0a0b0d',
+    border: '#20242c',
+    title: '#f8fafc',
+    text: '#cbd5e1',
+    muted: '#94a3b8',
+    accent: '#00e599',
+  },
+  'xml-studio-light': {
+    background: '#ffffff',
+    border: '#dce3e6',
+    title: '#0a0b0d',
+    text: '#252b33',
+    muted: '#4b5563',
+    accent: '#00e599',
+  },
+  // ── Esquemas estáticos de Ryoku (`ryoku-shell theme catalog`) ──
   nord: {
     background: '#2e3440',
     border: '#3b4252',
@@ -133,7 +149,7 @@ export const themes = {
     muted: '#839496',
     accent: '#268bd2',
   },
-  // ── Omarchy themes (~/.config/omarchy/themes/*/colors.toml) ──
+  // ── Temas de Omarchy (~/.config/omarchy/themes/*/colors.toml) ──
   ryoku: {
     background: '#0e0e12',
     border: '#28201e',
@@ -211,9 +227,10 @@ export function resolveTheme(name: ThemeName, o: ThemeOverrides = {}): Theme {
   };
 }
 
-/** Theme grouping for display (generator, README). */
+/** Agrupación para mostrar los temas (generador, README). */
 export const THEME_GROUPS: Array<{ label: string; themes: ThemeName[] }> = [
   { label: 'FluxStats', themes: ['graphite', 'midnight', 'forest', 'ember'] },
+  { label: 'Studios', themes: ['xml-studio', 'xml-studio-light'] },
   {
     label: 'Ryoku',
     themes: [

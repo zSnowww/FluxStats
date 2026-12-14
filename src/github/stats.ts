@@ -68,13 +68,22 @@ export const fetchGitHubStats = (username: string): Promise<Result<GitHubStats, 
     (await queryUser<StatsUser>(QUERY, username)).map(toStats),
   );
 
+/**
+ * Stars across the user's public repos. A token limited to selected repositories gets `null` for
+ * every other repo, even public ones: then the total is unknown, not zero.
+ */
+function sumStars(nodes: StatsUser['repositories']['nodes']): number | null {
+  if (nodes.some((r) => r === null)) return null;
+  return nodes.reduce((acc, r) => acc + (r?.stargazers.totalCount ?? 0), 0);
+}
+
 function toStats(user: StatsUser): GitHubStats {
   const c = user.contributionsCollection;
   const raw = {
     commits: c.totalCommitContributions + c.restrictedContributionsCount,
     prs: user.pullRequests.totalCount,
     issues: user.issues.totalCount,
-    stars: user.repositories.nodes.reduce((acc, r) => acc + (r?.stargazers.totalCount ?? 0), 0),
+    stars: sumStars(user.repositories.nodes),
     followers: user.followers.totalCount,
   };
   return {

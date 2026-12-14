@@ -1,7 +1,8 @@
 export interface GitHubStats {
   login: string;
   name: string;
-  totalStars: number;
+  /** `null` when GitHub hid some repositories from the token: the sum would be wrong. */
+  totalStars: number | null;
   totalCommits: number;
   totalPRs: number;
   totalIssues: number;

@@ -2,6 +2,15 @@
 
 This project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- Stats: when GitHub hides repositories from the token (a fine-grained token limited to selected
+  repositories), _Stars earned_ shows `–` instead of a wrong total, and the rank is computed
+  from the other metrics. Partial GitHub responses are logged.
+- Stats: _Commits (past year)_ is now _Contributions (past year)_, since it includes GitHub's
+  anonymous private count, which is not only commits.
+- Docs: which token to use and what the stats card counts.
+
 ## 0.1.1 - 2026-11-25
 
 - Security: update zod to 4.6.7 (GHSA-mrhx-c7xc-m3w5).

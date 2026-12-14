@@ -25,4 +25,11 @@ describe('calculateRank', () => {
     const high = calculateRank({ commits: 500, prs: 80, issues: 30, stars: 200, followers: 50 });
     expect(high.percentile).toBeLessThan(low.percentile);
   });
+
+  it('ignores unknown stars instead of counting them as zero', () => {
+    const base = { commits: 500, prs: 80, issues: 30, followers: 50 };
+    const unknown = calculateRank({ ...base, stars: null });
+    const zero = calculateRank({ ...base, stars: 0 });
+    expect(unknown.percentile).toBeLessThan(zero.percentile);
+  });
 });

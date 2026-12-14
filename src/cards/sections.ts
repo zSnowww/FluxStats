@@ -20,12 +20,13 @@ const delay = (ms: number) => `style="animation-delay:${ms}ms"`;
 export interface StatRow {
   icon: IconName;
   label: string;
-  value: number;
+  /** `null` renders as a dash: the value could not be read. */
+  value: number | null;
 }
 
 export const githubStatRows = (stats: GitHubStats): StatRow[] => [
   { icon: 'star', label: 'Stars earned', value: stats.totalStars },
-  { icon: 'commit', label: 'Commits (past year)', value: stats.totalCommits },
+  { icon: 'commit', label: 'Contributions (past year)', value: stats.totalCommits },
   { icon: 'pr', label: 'Pull requests', value: stats.totalPRs },
   { icon: 'issue', label: 'Issues', value: stats.totalIssues },
   { icon: 'repo', label: 'Contributed to', value: stats.contributedTo },
@@ -53,7 +54,7 @@ export function statRows(o: {
       return `<g class="row" ${delay(delayStart + i * 60)}>
       ${icon}
       <text class="label" x="${labelX}" y="${y}">${esc(row.label)}</text>
-      <text class="value" x="${o.x + o.width}" y="${y}" text-anchor="end">${compactNumber(row.value)}</text>
+      <text class="value" x="${o.x + o.width}" y="${y}" text-anchor="end">${row.value === null ? '–' : compactNumber(row.value)}</text>
     </g>`;
     })
     .join('\n');

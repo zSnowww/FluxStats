@@ -1,3 +1,4 @@
+import { extractPlaylistId } from '@/spotify/config';
 import { z } from 'zod';
 import { DEFAULT_THEME, THEME_NAMES } from '@/themes';
 import { ICON_NAMES } from '@/cards/icons';
@@ -16,6 +17,11 @@ const requiredString = (message = 'Required') =>
 const hexColor = z
   .string()
   .regex(/^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/, 'Must be a valid hex color')
+  .transform((v) => (v.startsWith('#') ? v : `#${v}`));
+
+const opaqueHexColor = z
+  .string()
+  .regex(/^#?([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/, 'Must be an opaque hex color')
   .transform((v) => (v.startsWith('#') ? v : `#${v}`));
 
 export const ThemeNameSchema = z
@@ -120,12 +126,65 @@ export const TerminalQuerySchema = CardOptionsSchema.extend({
 });
 
 export const BadgeQuerySchema = CardOptionsSchema.extend({
+  bg_color: opaqueHexColor.optional(),
+  title_color: opaqueHexColor.optional(),
+  text_color: opaqueHexColor.optional(),
+  accent_color: opaqueHexColor.optional(),
+  border_color: opaqueHexColor.optional(),
   label: shortText(30),
   value: shortText(40).optional(),
   icon: z.enum(ICON_NAMES).optional(),
+  style: z.enum(['classic', 'outline', 'terminal', 'soft', 'minimal', 'editorial']).optional(),
+  radius: z.coerce.number().int().min(0).max(32).default(6),
+  height: z.coerce.number().int().min(20).max(64).default(30),
+  padding: z.coerce.number().int().min(4).max(32).default(11),
+  font_size: z.coerce.number().int().min(9).max(24).default(12),
+  font_weight: z.coerce
+    .number()
+    .int()
+    .refine((v) => [400, 500, 600, 700].includes(v))
+    .default(600),
+  separator: queryBoolean(true),
+  uppercase: queryBoolean(true),
+  transparent: queryBoolean(false),
+  icon_color: opaqueHexColor.optional(),
+  label_color: opaqueHexColor.optional(),
+  value_color: opaqueHexColor.optional(),
+}).refine((q) => q.radius <= q.height / 2, {
+  path: ['radius'],
+  message: 'Radius must be at most half the height',
 });
 
 export const DividerQuerySchema = CardOptionsSchema.extend({
   label: shortText(20).optional(),
   width: z.coerce.number().int().min(200).max(1200).default(800),
+});
+
+// ── Spotify (solo la cuenta del dueño de la instancia) ──
+
+const RANGE_ALIASES = { short: 'short_term', medium: 'medium_term', long: 'long_term' } as const;
+
+const SpotifyCardQuerySchema = CardOptionsSchema.extend({
+  style: z.enum(['classic', 'editorial', 'compact', 'mixtape']).default('classic'),
+});
+
+export type SpotifyCardStyle = z.output<typeof SpotifyCardQuerySchema>['style'];
+
+export const TopTracksQuerySchema = SpotifyCardQuerySchema.extend({
+  /** short ≈ 4 semanas, medium ≈ 6 meses, long ≈ 1 año */
+  range: z
+    .enum(['short', 'medium', 'long'])
+    .default('short')
+    .transform((r) => RANGE_ALIASES[r]),
+  count: z.coerce.number().int().min(1).max(10).default(5),
+});
+
+export const PlaylistQuerySchema = SpotifyCardQuerySchema.extend({
+  /** ID o URL de la playlist (open.spotify.com/playlist/…) */
+  id: requiredString()
+    .trim()
+    .transform(extractPlaylistId)
+    .pipe(z.string().regex(/^[A-Za-z0-9]{22}$/, 'Invalid Spotify playlist ID')),
+  count: z.coerce.number().int().min(1).max(10).default(5),
+  order: z.enum(['recent', 'playlist']).default('recent'),
 });

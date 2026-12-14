@@ -1,12 +1,13 @@
 /**
- * Decorative README pieces: typing terminal, link badges and dividers.
- * They request no GitHub data; they only use the theme.
+ * Piezas decorativas para el README: terminal con tipeo, badges de enlace y
+ * divisores. No piden datos a GitHub; solo usan el tema.
  */
 import type { Theme } from '@/themes';
 import { esc } from '@/lib/svg';
 import { MONO_FONT, monoWidth } from '@/lib/text';
 import { svgDocument } from '@/cards/frame';
-import { icons, type IconName } from '@/cards/icons';
+import { type IconName } from '@/cards/icons';
+import { renderBadge as renderStyledBadge } from '@/cards/badge';
 
 interface DecorOptions {
   theme: Theme;
@@ -20,7 +21,7 @@ const RADIUS = 6;
 const background = (w: number, h: number, t: Theme, hideBorder: boolean) =>
   `<rect x="0.5" y="0.5" rx="${RADIUS}" width="${w - 1}" height="${h - 1}" fill="${t.background}" stroke="${t.border}" stroke-opacity="${hideBorder ? 0 : 1}"/>`;
 
-// ── Typing terminal ──
+// ── Terminal con tipeo ──
 
 export interface TerminalOptions extends DecorOptions {
   lines: string[];
@@ -29,11 +30,11 @@ export interface TerminalOptions extends DecorOptions {
   width: number;
 }
 
-const TYPE_SPEED = 0.055; // s per character
+const TYPE_SPEED = 0.055; // s por carácter
 const HOLD = 1.8;
 const GAP = 0.35;
 
-/** SMIL keyframes: absolute times -> normalized keyTimes (no repeated instants). */
+/** Keyframes SMIL: tiempos absolutos -> keyTimes normalizados (sin repetir instantes). */
 function keyframes(points: Array<[number, number]>, total: number) {
   const out: Array<[number, number]> = [];
   for (const [time, value] of points) {
@@ -51,8 +52,8 @@ function keyframes(points: Array<[number, number]>, total: number) {
 }
 
 /**
- * Terminal window that types and erases each line in a loop (SMIL, which GitHub
- * does animate inside an <img>). Without animation it shows the first line.
+ * Ventana de terminal que escribe y borra cada línea en bucle (SMIL, que GitHub
+ * sí anima dentro de un <img>). Sin animación muestra la primera línea fija.
  */
 export function renderTerminal(o: TerminalOptions): string {
   const t = o.theme;
@@ -87,7 +88,7 @@ export function renderTerminal(o: TerminalOptions): string {
     });
   }
 
-  // Each line takes one segment: type, hold, erase, pause.
+  // Cada línea ocupa un tramo: escribir, mantener, borrar, pausa.
   const slots = o.lines.map((line) => {
     const typing = Math.max(0.4, line.length * TYPE_SPEED);
     const erase = Math.min(0.6, Math.max(0.25, line.length * 0.015));
@@ -147,7 +148,7 @@ export function renderTerminal(o: TerminalOptions): string {
   });
 }
 
-// ── Link badge ──
+// ── Badge heredado ──
 
 export interface BadgeOptions extends DecorOptions {
   label: string;
@@ -155,43 +156,23 @@ export interface BadgeOptions extends DecorOptions {
   icon?: IconName;
 }
 
-/** Badge with icon, label and value. Wrapped in an <a> in the README. */
+/** Compatibilidad para consumidores que importan renderBadge desde decor. */
 export function renderBadge(o: BadgeOptions): string {
-  const t = o.theme;
-  const height = 30;
-  const fontSize = 12;
-  const pad = 11;
-  const iconW = o.icon ? 14 + 8 : 0;
-  const label = o.label.toUpperCase();
-  const labelW = monoWidth(label, fontSize - 1) + 1;
-  const leftW = pad + iconW + labelW + pad;
-  const valueW = o.value ? monoWidth(o.value, fontSize) : 0;
-  const width = Math.ceil(leftW + (o.value ? 1 + pad + valueW + pad : 0));
-  const y = height / 2 + 4;
-
-  const icon = o.icon
-    ? `<g class="icon" transform="translate(${pad}, ${height / 2 - 7}) scale(.875)">${icons[o.icon]}</g>`
-    : '';
-  const value = o.value
-    ? `<rect x="${leftW}" y="7" width="1" height="${height - 14}" fill="${t.border}"/>
-  <text class="mono" x="${leftW + 1 + pad}" y="${y}" fill="${t.title}" font-size="${fontSize}" font-weight="600">${esc(o.value)}</text>`
-    : '';
-
-  return svgDocument({
-    width,
-    height,
-    title: o.value ? `${o.label}: ${o.value}` : o.label,
-    theme: t,
-    animate: false,
-    css: MONO_CSS,
-    body: `${background(width, height, t, o.hideBorder)}
-  ${icon}
-  <text class="mono" x="${pad + iconW}" y="${y}" fill="${t.muted}" font-size="${fontSize - 1}" letter-spacing=".04em">${esc(label)}</text>
-  ${value}`,
+  return renderStyledBadge({
+    ...o,
+    style: 'legacy',
+    radius: 6,
+    height: 30,
+    padding: 11,
+    fontSize: 12,
+    fontWeight: 600,
+    separator: true,
+    uppercase: true,
+    transparent: false,
   });
 }
 
-// ── Divider ──
+// ── Divisor ──
 
 export interface DividerOptions {
   theme: Theme;
@@ -201,8 +182,8 @@ export interface DividerOptions {
 }
 
 /**
- * Thin line with an optional centered label (a kanji, a word).
- * Transparent background so it blends into the page.
+ * Línea fina con una etiqueta opcional al centro (un kanji, una palabra).
+ * Fondo transparente para que se funda con la página.
  */
 export function renderDivider(o: DividerOptions): string {
   const t = o.theme;

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { renderActivityCard, renderCalendarCard } from '@/cards/contributions';
+import {
+  activityChartTotals,
+  activityStats,
+  renderActivityCard,
+  renderCalendarCard,
+} from '@/cards/contributions';
 import { monthTicks, niceMax, shortDate } from '@/lib/chart';
 import { resolveTheme } from '@/themes';
 import { sampleCalendar } from '@tests/fixtures/contributions';
@@ -59,6 +64,61 @@ describe('contribution cards', () => {
     };
     expect(renderCalendarCard(empty, opts)).not.toContain('Busiest day');
     expect(renderActivityCard(empty, opts)).not.toContain('Week of');
+  });
+});
+
+describe('activity chart series', () => {
+  const day = (date: string, weekday: number, count: number) => ({
+    date,
+    weekday,
+    count,
+    level: (count ? 1 : 0) as 0 | 1,
+  });
+
+  it('uses the trailing seven days for an incomplete final week', () => {
+    const weeks = [
+      [
+        day('2026-12-06', 0, 1),
+        day('2026-12-07', 1, 2),
+        day('2026-12-08', 2, 3),
+        day('2026-12-09', 3, 4),
+        day('2026-12-10', 4, 5),
+        day('2026-12-11', 5, 6),
+        day('2026-12-12', 6, 7),
+      ],
+      [day('2026-12-13', 0, 8), day('2026-12-14', 1, 9)],
+    ];
+    expect(activityChartTotals(weeks)).toEqual([28, 42]);
+    const svg = renderActivityCard(
+      { login: 'test', total: 45, weeks },
+      { ...opts, hideStats: true },
+    );
+    const line = svg.match(/<path class="draw"[^>]+d="([^"]+)"/)?.[1];
+    expect(line).toEndWith('426.0,116.0');
+  });
+
+  it('keeps calendar-week values when the final week is complete', () => {
+    const weeks = [
+      [day('2026-12-06', 0, 3)],
+      Array.from({ length: 7 }, (_, i) => day(`2026-12-${String(13 + i).padStart(2, '0')}`, i, 2)),
+    ];
+    expect(activityChartTotals(weeks)).toEqual([3, 14]);
+  });
+
+  it('labels a trailing-window peak as seven days instead of a calendar week', () => {
+    const weeks = [
+      Array.from({ length: 7 }, (_, i) => day(`2026-12-${String(6 + i).padStart(2, '0')}`, i, 2)),
+      [day('2026-12-13', 0, 10), day('2026-12-14', 1, 10)],
+    ];
+    const peak = activityStats({ login: 'test', total: 34, weeks })[2]!;
+    expect(peak.value).toBe(30);
+    expect(peak.label).toBe('Peak 7 days');
+  });
+
+  it('draws a smooth activity curve through the weekly values', () => {
+    const svg = renderActivityCard(sampleCalendar('2026-12-14'), opts);
+    const line = svg.match(/<path class="draw"[^>]+d="([^"]+)"/)?.[1];
+    expect(line).toMatch(/^M[^C]+C/);
   });
 });
 

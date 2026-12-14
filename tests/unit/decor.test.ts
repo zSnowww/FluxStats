@@ -21,7 +21,7 @@ describe('renderTerminal', () => {
     expect((svg.match(/<clipPath id="type/g) ?? []).length).toBe(2);
     expect(svg).toContain('repeatCount="indefinite"');
     expect(svg).toContain('two &amp; three');
-    // keyTimes must start at 0, end at 1 and not repeat instants
+    // keyTimes deben empezar en 0, terminar en 1 y no repetir instantes
     for (const [, times] of svg.matchAll(/keyTimes="([^"]+)"/g)) {
       const t = times!.split(';').map(Number);
       expect(t[0]).toBe(0);
@@ -64,6 +64,14 @@ describe('badge and divider', () => {
 });
 
 describe('decor routes', () => {
+  it('offers the static badge route while retaining the old URL', async () => {
+    const modern = await app.request('/api/badges/static?label=Build&value=Passing&style=outline');
+    expect(modern.headers.get('content-type')).toContain('image/svg+xml');
+    expect(await modern.text()).toContain('Passing');
+    const old = await app.request('/api/decor/badge?label=Build&value=Passing');
+    expect(await old.text()).toContain('>BUILD<');
+  });
+
   it('serve SVG and validate input', async () => {
     const ok = await app.request('/api/decor/badge?label=Web&value=zsnow.dev&icon=globe');
     expect(ok.headers.get('content-type')).toContain('image/svg+xml');

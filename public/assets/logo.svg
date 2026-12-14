@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1248 1248" role="img" aria-labelledby="title desc">
+  <title id="title">FluxStats</title>
+  <desc id="desc">Isotipo de FluxStats: letra F, curva de flujo y barras de estadísticas.</desc>
+  <g fill="#F8FAFC">
+    <path d="M292 718 L333 488 C353 369 421 300 544 300 H914 C892 374 850 423 787 423 H547 C479 423 449 455 438 522 L431 579 C446 536 477 510 522 510 H723 C710 579 675 624 618 624 H488 C447 624 424 647 418 683 C369 682 327 693 292 718 Z"/>
+    <path d="M265 950 L276 880 C284 829 326 797 405 792 L392 876 C385 920 354 950 309 950 Z"/>
+  </g>
+  <g>
+    <rect x="463" y="839" width="102" height="104" rx="20" fill="#ADB7BF"/>
+    <rect x="593" y="783" width="102" height="160" rx="20" fill="#ADB7BF"/>
+    <rect x="723" y="709" width="101" height="234" rx="20" fill="#E9ECEF"/>
+    <rect x="852" y="628" width="101" height="315" rx="20" fill="#00E599"/>
+  </g>
+  <g fill="#00E599">
+    <path d="M238 855 C253 773 312 708 409 708 C470 708 508 726 550 723 C632 718 687 652 749 605 C806 562 857 536 912 535 L919 561 C855 562 812 589 763 635 C698 697 632 758 568 778 C513 795 479 780 431 776 C346 768 281 794 238 855 Z"/>
+    <circle cx="947" cy="548" r="42"/>
+  </g>
+</svg>
