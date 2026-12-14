@@ -256,7 +256,7 @@ in server environment variables and share only the card URL.
 ## Development
 
 ```sh
-cp .env.example .env   # add a GITHUB_TOKEN
+install -m 600 .env.example .env   # add a GITHUB_TOKEN
 bun install
 bun run dev            # http://localhost:3100 opens the card generator
 bun run preview        # renders every card × theme into preview/index.html with sample data

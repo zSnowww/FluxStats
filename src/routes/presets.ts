@@ -17,6 +17,8 @@ export const presets = new Hono();
 const categoriesById = new Map(
   BADGE_PRESET_CATEGORIES.map((category) => [category.id, category.items]),
 );
+const MAX_ITEMS_LENGTH = 1024;
+const MAX_ITEMS = 32;
 
 const query = z.object({
   ...BadgeQuerySchema.shape,
@@ -28,7 +30,7 @@ const query = z.object({
     .transform((v) => v.replace(/[\u0000-\u001f]/g, '').trim())
     .optional(),
   icon: z.string().optional(),
-  items: z.string().optional(),
+  items: z.string().max(MAX_ITEMS_LENGTH).optional(),
 });
 
 const svg = (body: string, ttl: number) =>
@@ -82,12 +84,21 @@ function renderPreset(c: any, presetName: string, item?: string) {
       86400,
     );
   }
-  const selected: BadgeStripItem[] = parsed.data.items
-    ? parsed.data.items
-        .split(',')
-        .map((key) => findPresetItem(presetName, key))
-        .filter((entry): entry is PresetCatalogItem => Boolean(entry))
-    : [...defaults];
+  const selected: BadgeStripItem[] = [];
+  if (parsed.data.items) {
+    const keys = parsed.data.items.split(',');
+    if (keys.length > MAX_ITEMS)
+      return svg(renderErrorCard(`Choose at most ${MAX_ITEMS} preset items`, fallback), 60);
+
+    const unique = new Set<PresetCatalogItem>();
+    for (const key of keys) {
+      const entry = findPresetItem(presetName, key);
+      if (entry) unique.add(entry);
+    }
+    selected.push(...unique);
+  } else {
+    selected.push(...defaults);
+  }
   if (selected.length === 0) return svg(renderErrorCard('No valid preset items', fallback), 60);
   const theme = resolveTheme(parsed.data.theme, parsed.data);
   return svg(

@@ -13,10 +13,64 @@ export interface DailyCommitActivity {
   days: Array<{ date: string; count: number }>;
 }
 const commitCache = new TtlCache<DailyCommitActivity>(15 * 60_000);
+const HOUR_MS = 60 * 60_000;
+const MAX_CONCURRENT_COMMIT_REQUESTS = 4;
+const MIN_REMAINING_GITHUB_QUOTA = 12;
+const commitBudgets = {
+  authenticated: {
+    burst: 64,
+    perHour: 240,
+    available: 64,
+    updatedAt: performance.now(),
+    blockedUntil: 0,
+  },
+  anonymous: {
+    burst: 36,
+    perHour: 18,
+    available: 36,
+    updatedAt: performance.now(),
+    blockedUntil: 0,
+  },
+};
+let activeCommitRequests = 0;
+
+async function commitGitHubGet(path: string, emptyOnConflict = false) {
+  const budget = process.env.GITHUB_TOKEN ? commitBudgets.authenticated : commitBudgets.anonymous;
+  const now = performance.now();
+  budget.available = Math.min(
+    budget.burst,
+    budget.available + (Math.max(0, now - budget.updatedAt) * budget.perHour) / HOUR_MS,
+  );
+  budget.updatedAt = now;
+  if (budget.blockedUntil <= Date.now()) budget.blockedUntil = 0;
+  if (
+    activeCommitRequests >= MAX_CONCURRENT_COMMIT_REQUESTS ||
+    budget.available < 1 ||
+    budget.blockedUntil > 0
+  ) {
+    return failure(AppError.rateLimited('GitHub commit activity is busy, try again later'));
+  }
+
+  // Charge each upstream call, including failed lookups, across both public routes.
+  budget.available--;
+  activeCommitRequests++;
+  try {
+    return await githubGet(path, emptyOnConflict, (headers) => {
+      const remaining = Number(headers.get('x-ratelimit-remaining') ?? Infinity);
+      const reset = Number(headers.get('x-ratelimit-reset')) * 1000;
+      if (remaining <= MIN_REMAINING_GITHUB_QUOTA && Number.isFinite(reset) && reset > Date.now()) {
+        budget.blockedUntil = Math.max(budget.blockedUntil, reset);
+      }
+    });
+  } finally {
+    activeCommitRequests--;
+  }
+}
 
 async function githubGet(
   path: string,
   emptyOnConflict = false,
+  observeHeaders?: (headers: Headers) => void,
 ): Promise<Result<unknown, AppError>> {
   let response: Response;
   try {
@@ -34,6 +88,7 @@ async function githubGet(
   } catch {
     return failure(AppError.external('Could not reach GitHub'));
   }
+  observeHeaders?.(response.headers);
   if (response.status === 404)
     return failure(AppError.notFound('Repository or resource not found'));
   if (response.status === 409 && emptyOnConflict) return success([]);
@@ -177,7 +232,7 @@ export async function loadGitHubCommitActivity(
   const key = `commits:${owner.toLowerCase()}/${repo.toLowerCase()}/${days}`;
   const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
   return cached(commitCache, key, async () => {
-    const repository = await githubGet(base);
+    const repository = await commitGitHubGet(base);
     if (repository.isFailure) return failure(repository.error);
     const data = repository.value as Record<string, unknown>;
     if (data?.private !== false) return failure(AppError.notFound('Public repository not found'));
@@ -201,7 +256,7 @@ export async function loadGitHubCommitActivity(
         per_page: '100',
         page: String(page),
       });
-      const result = await githubGet(`${base}/commits?${query}`, true);
+      const result = await commitGitHubGet(`${base}/commits?${query}`, true);
       if (result.isFailure) return failure(result.error);
       if (!Array.isArray(result.value))
         return failure(AppError.external('Unexpected GitHub response'));

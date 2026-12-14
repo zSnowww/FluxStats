@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, spyOn } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import {
   loadGitHubBadgeMetric,
   loadGitHubCiMetric,
@@ -7,8 +7,14 @@ import {
 import { app } from '@/app';
 
 const spies: Array<{ mockRestore(): void }> = [];
+let originalToken: string | undefined;
+beforeEach(() => {
+  originalToken = process.env.GITHUB_TOKEN;
+});
 afterEach(() => {
   for (const spy of spies.splice(0)) spy.mockRestore();
+  if (originalToken === undefined) delete process.env.GITHUB_TOKEN;
+  else process.env.GITHUB_TOKEN = originalToken;
 });
 
 const mockFetch = (body: unknown, status = 200) => {
@@ -228,5 +234,67 @@ describe('GitHub CI and commit activity', () => {
     );
     expect(commits.headers.get('Cache-Control')).toContain('max-age=900');
     expect(await commits.text()).toContain('>1</text>');
+  });
+
+  it('shares the upstream budget across routes and serves cache hits when it runs out', async () => {
+    process.env.GITHUB_TOKEN = 'fixture-token';
+    const fake = async (input: string | URL | Request) =>
+      Response.json(
+        new URL(String(input)).pathname.endsWith('/commits')
+          ? []
+          : { private: false, default_branch: 'main' },
+      );
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(fake as typeof fetch);
+    spies.push(fetchSpy);
+    const clock = spyOn(performance, 'now').mockReturnValue(performance.now() + 3_600_000);
+    spies.push(clock);
+    const badge = '/api/badges/github/commits?owner=octocat&repo=budget-fixture';
+    const microcard = '/api/microcards/github/commits?owner=octocat&repo=budget-fixture';
+    for (let days = 1; days <= 32; days++) {
+      const route = days % 2 === 0 ? microcard : badge;
+      const response = await app.request(`${route}&days=${days}`);
+      expect(response.headers.get('Cache-Control')).toContain('max-age=900');
+    }
+    expect(fetchSpy).toHaveBeenCalledTimes(64);
+
+    const rejected = await app.request(`${microcard}&days=33`);
+    expect(await rejected.text()).toContain('GitHub commit activity is busy');
+    const cached = await app.request(`${microcard}&days=1`);
+    expect(await cached.text()).toContain('no data');
+    expect(fetchSpy).toHaveBeenCalledTimes(64);
+
+    clock.mockReturnValue(performance.now() + 3_600_000);
+    const retried = await app.request(`${microcard}&days=33`);
+    expect(retried.headers.get('Cache-Control')).toContain('max-age=900');
+    expect(fetchSpy).toHaveBeenCalledTimes(66);
+  });
+
+  it('preserves remaining GitHub quota for other cards until the upstream reset', async () => {
+    process.env.GITHUB_TOKEN = 'fixture-token';
+    const now = Date.now() - 120_000;
+    const clock = spyOn(Date, 'now').mockReturnValue(now);
+    spies.push(clock);
+    const reset = Math.ceil((now + 60_000) / 1000);
+    const fake = async (input: string | URL | Request) => {
+      if (new URL(String(input)).pathname.endsWith('/commits')) return Response.json([]);
+      return Response.json(
+        { private: false, default_branch: 'main', stargazers_count: 7 },
+        { headers: { 'x-ratelimit-remaining': '12', 'x-ratelimit-reset': String(reset) } },
+      );
+    };
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(fake as typeof fetch);
+    spies.push(fetchSpy);
+    const activity = await loadGitHubCommitActivity('octocat', 'quota-floor-first', 7);
+    expect(activity.isFailure && activity.error.code).toBe('RATE_LIMITED');
+    const blocked = await loadGitHubCommitActivity('octocat', 'quota-floor-second', 7);
+    expect(blocked.isFailure && blocked.error.code).toBe('RATE_LIMITED');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    const stars = await loadGitHubBadgeMetric('octocat', 'quota-floor-stars', 'stars');
+    expect(stars.isSuccess && stars.value.value).toBe('7');
+    clock.mockReturnValue(reset * 1000);
+    const retried = await loadGitHubCommitActivity('octocat', 'quota-floor-second', 7);
+    expect(retried.isSuccess).toBe(true);
+    expect(fetchSpy).toHaveBeenCalledTimes(4);
   });
 });

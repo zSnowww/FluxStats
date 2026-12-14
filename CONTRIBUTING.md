@@ -7,7 +7,7 @@ Issues and pull requests are welcome. For a new card or a large change, open an 
 You need [Bun](https://bun.sh).
 
 ```sh
-cp .env.example .env   # add a GITHUB_TOKEN
+install -m 600 .env.example .env   # add a GITHUB_TOKEN
 bun install
 bun run dev
 ```

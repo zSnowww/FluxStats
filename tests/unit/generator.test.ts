@@ -214,6 +214,7 @@ describe('generator page', () => {
     const server = (await import('@/bun')).default;
     for (const path of [
       '/assets/generator.js',
+      '/assets/badge-snippets.js',
       '/assets/generator.css',
       '/api/badges/static?label=Build',
     ]) {

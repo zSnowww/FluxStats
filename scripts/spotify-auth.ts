@@ -6,6 +6,7 @@
 //   - Tu cuenta en Settings → User Management (modo desarrollo)
 //   - SPOTIFY_CLIENT_ID y SPOTIFY_CLIENT_SECRET en `.env`
 import { randomBytes } from 'node:crypto';
+import { saveSpotifyToken } from './spotify-env';
 
 const PORT = 8888;
 const REDIRECT_URI = `http://127.0.0.1:${PORT}/callback`;
@@ -60,20 +61,6 @@ async function exchange(code: string): Promise<string> {
   return body.refresh_token;
 }
 
-/** Reemplaza o agrega el refresh token y su fecha en .env sin tocar las demás líneas. */
-async function saveToEnv(token: string) {
-  const file = Bun.file('.env');
-  const lines = (await file.exists()) ? (await file.text()).split('\n') : [];
-  const kept = lines.filter((l) => !/^SPOTIFY_(REFRESH_TOKEN|AUTHORIZED_AT)=/.test(l));
-  while (kept.length && kept.at(-1) === '') kept.pop();
-  kept.push(
-    `SPOTIFY_REFRESH_TOKEN=${token}`,
-    `SPOTIFY_AUTHORIZED_AT=${new Date().toISOString()}`,
-    '',
-  );
-  await Bun.write('.env', kept.join('\n'));
-}
-
 const done = Promise.withResolvers<void>();
 
 const server = Bun.serve({
@@ -98,7 +85,7 @@ const server = Bun.serve({
       return page(`Autorización cancelada (${error}).`);
     }
     try {
-      await saveToEnv(await exchange(url.searchParams.get('code') ?? ''));
+      await saveSpotifyToken('.env', await exchange(url.searchParams.get('code') ?? ''));
       done.resolve();
       return page('Listo. Ya puedes cerrar esta pestaña y volver a la terminal.');
     } catch (err) {

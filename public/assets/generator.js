@@ -1,3 +1,5 @@
+import { badgeSnippets, markdownAlt } from './badge-snippets.js';
+
 // Generador: arma la URL de la card a partir del formulario, actualiza la
 // vista previa, los snippets y la galería, y guarda el estado en la URL.
 const config = JSON.parse(document.getElementById('config').textContent);
@@ -217,10 +219,6 @@ const badgeGalleryState = (s) =>
         icon: s.icon || METRIC_ICON[s.metric] || '',
       }
     : s;
-
-const markdownAlt = (value) => value.replace(/[\r\n]+/g, ' ').replace(/([\\\[\]])/g, '\\$1');
-const htmlAttr = (value) =>
-  value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 function setStatus(text) {
   $('status').textContent = text;
@@ -488,14 +486,15 @@ function update() {
     setStatus('Loading…');
     img.src = url;
   }
-  const alt = markdownAlt(
-    badgeMode ? (presetBadge ? s.preset_item || s.preset : s.label || s.metric) : card.alt,
-  );
+  const alt = badgeMode
+    ? presetBadge
+      ? s.preset_item || s.preset
+      : s.label || s.metric
+    : card.alt;
   const link = badgeMode && s.link_badge === 'true' && s.link ? s.link : '';
-  $('markdown').textContent = link ? `[![${alt}](${url})](${link})` : `![${alt}](${url})`;
-  $('html').textContent = link
-    ? `<a href="${htmlAttr(link)}"><img src="${url}" alt="${alt}" /></a>`
-    : `<img src="${url}" alt="${alt}" />`;
+  const snippets = badgeSnippets(url, alt, link);
+  $('markdown').textContent = snippets.markdown;
+  $('html').textContent = snippets.html;
   updateGallery(s);
   updateStyleGallery(s);
 }
@@ -866,9 +865,8 @@ for (const button of document.querySelectorAll('.preset-copy')) {
     const itemMeta = config.badge.presets.items.find(
       (entry) => entry.category === cat && entry.id === item,
     );
-    const alt = markdownAlt(itemMeta?.label || item);
     const link = s.link_badge === 'true' && PRESET_LINKS[item] ? PRESET_LINKS[item] : '';
-    const markdown = link ? `[![${alt}](${url})](${link})` : `![${alt}](${url})`;
+    const { markdown } = badgeSnippets(url, itemMeta?.label || item, link);
     copyWithFeedback(markdown, button, { successText: 'Copied', resetMs: 1400 });
   });
 }

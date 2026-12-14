@@ -228,7 +228,7 @@ export const GeneratorPage = () => {
           id="config"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(config) }}
         />
-        <script type="module" src="/assets/generator.js?v=studio-examples" />
+        <script type="module" src="/assets/generator.js?v=badge-snippets" />
       </head>
       <body>
         <a class="skip-link" href="#main-stage">

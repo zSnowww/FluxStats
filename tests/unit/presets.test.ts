@@ -38,6 +38,21 @@ describe('badge presets', () => {
     expect(output).not.toContain('Tailwind');
   });
 
+  it('renders each selected badge once and keeps selection order', async () => {
+    const response = await app.request('/api/badges/preset/stack?items=Vite,React,vite');
+    const output = await response.text();
+    expect(output.match(/<svg /g)).toHaveLength(3);
+    expect(output).toContain('Vite: 6.x, React: 18.x');
+  });
+
+  it('rejects preset selections that exceed either input limit', async () => {
+    const tooMany = Array.from({ length: 33 }, () => 'vite').join(',');
+    const countError = await app.request(`/api/badges/preset/stack?items=${tooMany}`);
+    expect(await countError.text()).toContain('Choose at most 32 preset items');
+    const lengthError = await app.request(`/api/badges/preset/stack?items=${'a'.repeat(1025)}`);
+    expect(await lengthError.text()).toContain('items:');
+  });
+
   it('returns a readable SVG error for unknown presets or items', async () => {
     expect(await (await app.request('/api/badges/preset/nope')).text()).toContain(
       'Unknown badge preset',
