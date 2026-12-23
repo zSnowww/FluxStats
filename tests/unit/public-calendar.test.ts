@@ -58,6 +58,15 @@ describe('public calendar reader', () => {
       ),
     ).toEqual([]);
   });
+  it('rejects ambiguous tooltip mappings and malformed grouped counts', () => {
+    const html = calendarHtml([
+      ['2026-11-01', 2],
+      ['2026-11-02', 1234],
+    ]);
+    expect(parsePublicCalendar(html.replace('id="day-1"', 'id="day-0"'))).toEqual([]);
+    expect(parsePublicCalendar(html.replace('for="day-1"', 'for="day-0"'))).toEqual([]);
+    expect(parsePublicCalendar(html.replace('1,234', '12,34'))).toEqual([]);
+  });
   it('rejects invalid dates and levels', () => {
     for (const html of [
       calendarHtml([['2026-02-30', 2]]),
