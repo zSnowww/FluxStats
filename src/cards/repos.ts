@@ -33,12 +33,14 @@ export function renderReposCard(login: string, repos: RepoSummary[], o: ReposCar
         ? `<text class="small" x="${WIDTH - PADDING - 14}" y="${y + 18}" text-anchor="end">${esc(repo.language.name)}</text>
       <circle cx="${WIDTH - PADDING - 4}" cy="${y + 14}" r="4" fill="${o.palette === 'github' && repo.language.color ? repo.language.color : t.accent}"/>`
         : '';
+      const descriptionWidth = repo.language ? WIDTH - PADDING * 2 - 120 : WIDTH - PADDING * 2;
       const archived = repo.isArchived ? ' · archived' : '';
       return `<g class="row" style="animation-delay:${60 + i * 60}ms">
-      <text class="value" x="${PADDING}" y="${y}">${esc(truncate(repo.name, 30))}</text>
+      <title>${esc(repo.name)}: ${esc(repo.description ?? 'No description')}${archived}</title>
+      <svg x="${PADDING}" y="${y - 16}" width="${STAR_X - PADDING - 8}" height="22" overflow="hidden"><text class="value" x="0" y="16">${esc(truncate(repo.name, 30))}</text></svg>
       ${counter(icons.star, STAR_X, y, repo.stars)}
       ${counter(icons.fork, FORK_X, y, repo.forks)}
-      <text class="small" x="${PADDING}" y="${y + 18}">${esc(truncate(repo.description ?? 'No description', 52))}${archived}</text>
+      <svg x="${PADDING}" y="${y + 4}" width="${descriptionWidth}" height="20" overflow="hidden"><text class="small" x="0" y="14">${esc(truncate(repo.description ?? 'No description', 52))}${archived}</text></svg>
       ${lang}
     </g>`;
     })
