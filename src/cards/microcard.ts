@@ -13,9 +13,11 @@ export interface MicrocardRenderOptions {
 }
 
 export function renderMicrocard(o: MicrocardRenderOptions): string {
-  const width = Math.max(260, Math.ceil(36 + monoWidth(o.label, 9) + monoWidth(o.value, 10) + 100));
+  const displayLabel = o.label.toUpperCase();
+  const labelWidth = monoWidth(displayLabel, 9);
+  const width = Math.max(260, Math.ceil(36 + labelWidth + monoWidth(o.value, 10) + 100));
   const height = 38;
-  const chartStart = 18 + monoWidth(o.label, 9);
+  const chartStart = 18 + labelWidth;
   const chartEnd = width - 16 - monoWidth(o.value, 10);
   const chartWidth = Math.max(40, chartEnd - chartStart - 16);
   const t = o.theme;
@@ -51,7 +53,7 @@ export function renderMicrocard(o: MicrocardRenderOptions): string {
     animate: false,
     css: `.mono { font-family: ${MONO_FONT} }`,
     body: `<g data-kind="${o.kind}"><rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="6" fill="${t.background}" stroke="${t.border}"/>
-      <text class="mono" x="11" y="24" fill="${t.muted}" font-size="9" font-weight="600">${esc(o.label.toUpperCase())}</text>
+      <text class="mono" x="11" y="24" fill="${t.muted}" font-size="9" font-weight="600">${esc(displayLabel)}</text>
       ${chart}
       <text class="mono" x="${width - 11}" y="24" text-anchor="end" fill="${t.title}" font-size="10" font-weight="600">${esc(o.value)}</text></g>`,
   });

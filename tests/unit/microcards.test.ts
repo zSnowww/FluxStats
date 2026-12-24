@@ -21,6 +21,29 @@ describe('Flux Microcards', () => {
     expect(new Set(outputs).size).toBe(3);
   });
 
+  it.each(['kind=bar&points=10,40', 'kind=sparkline&points=10,40', 'kind=progress&percent=40'])(
+    'measures the displayed uppercase label in %s',
+    async (chart) => {
+      const label = `${'ß'.repeat(10)}<&`;
+      const value = 'long-value<&"';
+      const render = async (label: string) =>
+        (
+          await app.request(
+            `/api/microcards/static?label=${encodeURIComponent(label)}&value=${encodeURIComponent(value)}&${chart}`,
+          )
+        ).text();
+      const expanding = await render(label);
+      const uppercase = await render(label.toUpperCase());
+      const originalTitle = `<title id="t">${'ß'.repeat(10)}&lt;&amp;: long-value&lt;&amp;&quot;</title>`;
+      const uppercaseTitle = `<title id="t">${'S'.repeat(20)}&lt;&amp;: long-value&lt;&amp;&quot;</title>`;
+      expect(expanding).toContain(originalTitle);
+      expect(uppercase).toContain(uppercaseTitle);
+      expect(expanding).toContain(`>${'S'.repeat(20)}&lt;&amp;</text>`);
+      // Only the accessible title should differ; all displayed text and geometry should match.
+      expect(expanding.replace(originalTitle, uppercaseTitle)).toBe(uppercase);
+    },
+  );
+
   it('rejects invalid series and escapes user text', async () => {
     for (const points of ['', '1', '1,,2', '0,NaN', '0,101', Array(31).fill('1').join(',')]) {
       const response = await app.request(
