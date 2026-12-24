@@ -711,7 +711,7 @@ export const GeneratorPage = () => {
               <div class="gallery-head">
                 <div class="gallery-title-group">
                   <h2 id="preset-gallery-title">Badges &amp; Presets</h2>
-                  <span class="gallery-count" id="preset-count">
+                  <span class="gallery-count" id="preset-count" role="status">
                     {`${TOTAL_PRESETS} presets`}
                   </span>
                 </div>
@@ -818,7 +818,7 @@ export const GeneratorPage = () => {
           <div class="drawer-header">
             <div class="drawer-title-row">
               <h2 id="gallery-title">Theme Library</h2>
-              <span class="gallery-count" id="theme-count">
+              <span class="gallery-count" id="theme-count" role="status">
                 {`${totalThemes} themes`}
               </span>
             </div>

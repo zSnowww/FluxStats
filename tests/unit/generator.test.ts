@@ -165,7 +165,7 @@ describe('generator page', () => {
 
     // Workspace Badges & Presets gallery (89 presets)
     expect(html).toContain('id="preset-gallery"');
-    expect(html).toContain('id="preset-count"');
+    expect(html).toContain('id="preset-count" role="status"');
     expect(html).toContain('89 presets');
     expect(html).toContain('id="copy-preset-strip"');
     expect(html).toContain('data-preset-filter="all"');
@@ -188,7 +188,7 @@ describe('generator page', () => {
     expect(html).toContain('id="theme-drawer-close"');
     expect(html).toContain('id="theme-gallery"');
     expect(html).toContain('id="gallery-title"');
-    expect(html).toContain('id="theme-count"');
+    expect(html).toContain('id="theme-count" role="status"');
     expect(html).toContain(`${THEME_NAMES.length} themes`);
     expect(html).toContain('class="theme-filters"');
     expect(html).toContain('data-theme-filter="all"');
