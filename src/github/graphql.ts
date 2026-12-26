@@ -40,7 +40,15 @@ export async function queryUser<U>(
     return failure(AppError.rateLimited('GitHub rate limit reached, try again later'));
   if (!res.ok) return failure(AppError.external(`GitHub responded ${res.status}`));
 
-  const body = (await res.json()) as UserResponse<U>;
+  let body: UserResponse<U>;
+  try {
+    body = (await res.json()) as UserResponse<U>;
+  } catch {
+    return failure(AppError.external('Unexpected GitHub response'));
+  }
+  if (!body || typeof body !== 'object') {
+    return failure(AppError.external('Unexpected GitHub response'));
+  }
   if (body.errors?.some((e) => e.type === 'RATE_LIMITED')) {
     return failure(AppError.rateLimited('GitHub rate limit reached, try again later'));
   }
