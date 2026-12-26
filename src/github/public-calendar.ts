@@ -24,12 +24,16 @@ export function parsePublicCalendar(html: string): ContributionDay[] {
     const text = m[2]!.trim();
     if (!id) continue;
     const n = text.match(/^([\d,]+) contributions? on /)?.[1];
-    if (n) counts.set(id, Number(n.replace(/,/g, '')));
-    else if (/^No contributions on /.test(text)) counts.set(id, 0);
+    if (counts.has(id)) return [];
+    if (n) {
+      if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(n)) return [];
+      counts.set(id, Number(n.replace(/,/g, '')));
+    } else if (/^No contributions on /.test(text)) counts.set(id, 0);
   }
 
   const days: ContributionDay[] = [];
   const seen = new Set<string>();
+  const seenIds = new Set<string>();
   for (const m of html.matchAll(/<td\b[^>]*ContributionCalendar-day[^>]*>/g)) {
     const tag = m[0];
     const date = attr(tag, 'data-date');
@@ -40,10 +44,12 @@ export function parsePublicCalendar(html: string): ContributionDay[] {
     if (
       !Number.isFinite(parsedDate.getTime()) ||
       parsedDate.toISOString().slice(0, 10) !== date ||
-      seen.has(date)
+      seen.has(date) ||
+      seenIds.has(id)
     )
       return [];
     seen.add(date);
+    seenIds.add(id);
     const count = counts.get(id);
     if (
       count === undefined ||
