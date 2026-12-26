@@ -4,6 +4,11 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+### Fixed
+
+- Microcards now measure the uppercase label they display, so labels that grow in uppercase, such as those with `ß`, no longer overlap the chart.
+- Studio now announces theme and preset search result counts to screen readers.
+
 ## 0.2.1 - 2026-12-23
 
 ### Fixed
