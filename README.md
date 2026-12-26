@@ -42,6 +42,13 @@ The activity curve uses calendar-week totals for completed weeks and a trailing 
 for the week in progress. This keeps the chart from dropping just because a new week started.
 The curve passes through the measured values without overshooting peaks or troughs.
 
+Two parameters only affect `type=activity`: `width` (360-900, `450`) sets the card's width in
+pixels, and `hide_stats=true` removes the streak row and leaves just the chart:
+
+```md
+![Activity](https://fluxstats.xmls.app/api/github/contributions?username=zSnowww&type=activity&width=720&hide_stats=true)
+```
+
 Calendar, activity, streak and profile contributions also read the public profile calendar,
 including anonymous private activity when the user enables GitHub's **Private contributions**.
 Public calendar requests use no token and are cached for one hour per profile/range per running
