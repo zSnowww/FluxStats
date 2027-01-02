@@ -262,6 +262,11 @@ Choose `style=editorial` or `style=mixtape` for 300 px cover art, or `style=comp
 for 64 px thumbnails. If Spotify has no image at the requested size, FluxStats uses
 the closest available size at or above it, or the largest available size below it.
 The default style is `classic`. Theme and color overrides also work on Spotify cards.
+`mixtape` uses the `paper` theme unless you set `theme`.
+
+`range` covers roughly the last 4 weeks (`short`, the default), 6 months (`medium`) or year
+(`long`). `count` defaults to `5`, and `order` defaults to `recent`, which lists the most
+recently added songs first. Use `order=playlist` to keep the playlist's own order.
 
 ```md
 [![My top tracks](https://your-host/api/spotify/top-tracks?style=editorial&range=short)](https://open.spotify.com/track/TRACK_ID)
