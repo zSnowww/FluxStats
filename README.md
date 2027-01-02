@@ -180,6 +180,9 @@ numbers in the URL; they do not claim to measure a live service:
 `points` in the range 0–100. Progress requires `percent` in the same range. Static Microcards
 are cached for a day.
 
+`label` is required and accepts up to 24 characters. `value` is optional text of up to 20
+characters, and `kind` defaults to `bar`. Anything outside these limits returns an error card.
+
 For live GitHub commit activity, use `/api/microcards/github/commits?owner=zSnowww&repo=FluxStats&days=30`.
 
 [![FluxStats commit activity](https://fluxstats.xmls.app/api/microcards/github/commits?owner=zSnowww&repo=FluxStats&days=30&theme=xml-studio)](https://github.com/zSnowww/FluxStats/commits/develop/)
